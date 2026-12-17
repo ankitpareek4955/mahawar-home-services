@@ -1,10 +1,11 @@
 import express from "express";
-import Service from "../models/Service.js";
-import ServiceDetail from "../models/ServiceDetail.js";
 import Payment from "../models/Payment.js";
-import User from "../models/User.js";
+import Service from "../models/Service.js";
+import { authenticateAdmin } from "../middleware/auth.js";
 
 const router = express.Router();
+
+router.use(authenticateAdmin);
 
 const getDateRange = (range) => {
     const now = new Date();
@@ -13,20 +14,23 @@ const getDateRange = (range) => {
     switch (range) {
         case "today":
             return { createdAt: { $gte: today } };
-        case "week":
+        case "week": {
             const weekAgo = new Date(today);
             weekAgo.setDate(weekAgo.getDate() - 7);
             return { createdAt: { $gte: weekAgo } };
-        case "month":
+        }
+        case "month": {
             const monthAgo = new Date(today);
             monthAgo.setMonth(monthAgo.getMonth() - 1);
             return { createdAt: { $gte: monthAgo } };
-        case "year":
+        }
+        case "year": {
             const yearAgo = new Date(today);
             yearAgo.setFullYear(yearAgo.getFullYear() - 1);
             return { createdAt: { $gte: yearAgo } };
+        }
         default:
-            return {}; // Return empty filter for 'all'
+            return {};
     }
 };
 
@@ -35,18 +39,38 @@ router.get("/stats", async (req, res) => {
         const timeRange = req.query.timeRange || "all";
         const dateFilter = getDateRange(timeRange);
 
-        // Get payments with populated service details
-        const payments = await Payment.find(dateFilter)
-            .sort({ createdAt: -1 })
-            .populate("user", "first_name last_name email")
-            .lean();
-        console.log(payments);
+        const now = new Date();
+        const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
-        // Calculate revenue statistics
+        const [payments, allBookingsCount, todaysBookingsCount, statusCountsAgg, totalServices] =
+            await Promise.all([
+                Payment.find(dateFilter)
+                    .sort({ createdAt: -1 })
+                    .populate("user", "first_name last_name email phone")
+                    .lean(),
+                Payment.countDocuments({}),
+                Payment.countDocuments({ createdAt: { $gte: startOfToday } }),
+                Payment.aggregate([
+                    { $group: { _id: "$status", count: { $sum: 1 } } },
+                ]),
+                Service.countDocuments({}),
+            ]);
+
+        const statusMap = statusCountsAgg.reduce((acc, row) => {
+            acc[row._id] = row.count;
+            return acc;
+        }, {});
+
+        const pendingCount = (statusMap["Pending"] || 0) + (statusMap["SERVICE_BOOKED"] || 0);
+        const confirmedCount = statusMap["Confirmed"] || 0;
+        const assignedCount = (statusMap["Assigned"] || 0) + (statusMap["PROVIDER_ASSIGNED"] || 0);
+        const completedCount = (statusMap["Completed"] || 0) + (statusMap["SERVICE_COMPLETED"] || 0);
+        const cancelledCount = statusMap["Cancelled"] || 0;
+
         const revenueStats = payments.reduce(
             (acc, payment) => {
-                if (payment.status === "SERVICE_BOOKED") {
-                    acc.total += payment.summary?.total || 0;
+                if (payment.status !== "Cancelled") {
+                    acc.total += payment.summary?.total || (payment.amount ? payment.amount / 100 : 0);
                     acc.count += 1;
                 }
                 return acc;
@@ -54,12 +78,11 @@ router.get("/stats", async (req, res) => {
             { total: 0, count: 0 }
         );
 
-        // Top services - using items array from payments
         const serviceStats = await Payment.aggregate([
             {
                 $match: {
                     ...dateFilter,
-                    status: "SERVICE_BOOKED",
+                    status: { $ne: "Cancelled" },
                     "items.title": { $exists: true },
                 },
             },
@@ -76,55 +99,12 @@ router.get("/stats", async (req, res) => {
             { $limit: 10 },
         ]);
 
-        // Payment status distribution with proper matching
-        const paymentStatusStats = await Payment.aggregate([
-            { $match: dateFilter },
-            {
-                $group: {
-                    _id: { $ifNull: ["$status", "pending"] },
-                    count: { $sum: 1 },
-                },
-            },
-            {
-                $project: {
-                    _id: 1,
-                    count: 1,
-                    status: {
-                        $switch: {
-                            branches: [
-                                {
-                                    case: { $eq: ["$_id", "SERVICE_BOOKED"] },
-                                    then: "Success",
-                                },
-                                {
-                                    case: {
-                                        $eq: ["$_id", "PROVIDER_ASSIGNED"],
-                                    },
-                                    then: "Pending",
-                                },
-                                {
-                                    case: {
-                                        $eq: ["$_id", "SERVICE_COMPLETED"],
-                                    },
-                                    then: "Failed",
-                                },
-                            ],
-                            default: "Other",
-                        },
-                    },
-                },
-            },
-        ]);
-
-        // Monthly revenue calculation
         const monthlyRevenue = await Payment.aggregate([
             {
                 $match: {
-                    status: "SERVICE_BOOKED",
+                    status: { $ne: "Cancelled" },
                     createdAt: {
-                        $gte: new Date(
-                            new Date().setFullYear(new Date().getFullYear() - 1)
-                        ),
+                        $gte: new Date(new Date().setFullYear(new Date().getFullYear() - 1)),
                     },
                 },
             },
@@ -141,23 +121,30 @@ router.get("/stats", async (req, res) => {
             { $sort: { "_id.year": 1, "_id.month": 1 } },
         ]);
 
-        // Format monthly revenue data
         const formattedMonthlyRevenue = monthlyRevenue.map((item) => ({
-            month: new Date(item._id.year, item._id.month - 1).toLocaleString(
-                "default",
-                { month: "short" }
-            ),
+            month: new Date(item._id.year, item._id.month - 1).toLocaleString("default", {
+                month: "short",
+            }),
             total: item.total || 0,
             count: item.count,
         }));
 
         res.json({
             totalPayments: payments.length,
+            totalBookingsAllTime: allBookingsCount,
+            totalServices,
+            summaryCards: {
+                todaysBookings: todaysBookingsCount,
+                pending: pendingCount,
+                confirmed: confirmedCount,
+                assigned: assignedCount,
+                completed: completedCount,
+                cancelled: cancelledCount,
+            },
             revenue: revenueStats,
             monthlyRevenue: formattedMonthlyRevenue,
-            paymentStatusStats,
             topServices: serviceStats,
-            recentPayments: payments.slice(0, 5),
+            recentPayments: payments.slice(0, 8),
             timeRange,
         });
     } catch (error) {

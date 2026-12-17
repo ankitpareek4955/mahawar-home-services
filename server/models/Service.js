@@ -8,7 +8,7 @@ const serviceDetailSchema = new mongoose.Schema({
     time: String,
     MRP: String,
     category: String,
-    type: String
+    type: String,
 });
 
 const ServiceSchema = new mongoose.Schema({
@@ -17,15 +17,34 @@ const ServiceSchema = new mongoose.Schema({
         required: true,
         trim: true,
     },
+    serviceNameHi: {
+        type: String,
+        default: "",
+        trim: true,
+    },
+    description: {
+        type: String,
+        default: "",
+        trim: true,
+    },
+    startingCharge: {
+        type: Number,
+        default: 149,
+        min: 0,
+    },
+    isAvailable: {
+        type: Boolean,
+        default: true,
+    },
     serviceImage: {
         type: String,
-        required: true,
+        default: "",
     },
     order: {
         type: Number,
         required: true,
+        default: 0,
     },
-    // details: [serviceDetailSchema],
     subcategories: {
         type: Map,
         of: {
@@ -34,20 +53,24 @@ const ServiceSchema = new mongoose.Schema({
                 type: Map,
                 of: {
                     image: String,
-                    categories: [{
-                        name: String,
-                        categoryImage: String,
-                        services: [serviceDetailSchema]
-                    }]
-                }
+                    categories: [
+                        {
+                            name: String,
+                            categoryImage: String,
+                            services: [serviceDetailSchema],
+                        },
+                    ],
+                },
             },
-            categories: [{
-                name: String,
-                categoryImage: String,
-                services: [serviceDetailSchema]
-            }]
-        }
-    }
+            categories: [
+                {
+                    name: String,
+                    categoryImage: String,
+                    services: [serviceDetailSchema],
+                },
+            ],
+        },
+    },
 });
 
 export default mongoose.model("Service", ServiceSchema);

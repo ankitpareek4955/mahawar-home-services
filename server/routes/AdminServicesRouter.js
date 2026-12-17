@@ -4,8 +4,11 @@ import path from "path";
 import fs from "fs";
 import Service from "../models/Service.js";
 import ServiceDetail from "../models/ServiceDetail.js";
+import { authenticateAdmin } from "../middleware/auth.js";
 
 const router = express.Router();
+
+router.use(authenticateAdmin);
 
 // Multer storage configuration
 const storage = multer.diskStorage({

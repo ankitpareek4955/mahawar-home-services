@@ -1,4 +1,3 @@
-// routes/services.js
 import express from "express";
 import Service from "../models/Service.js";
 import ServiceDetail from "../models/ServiceDetail.js";
@@ -7,7 +6,8 @@ const router = express.Router();
 
 router.get("/", async (req, res) => {
     try {
-        const services = await Service.find();
+        const query = req.query.includeUnavailable === "true" ? {} : { isAvailable: { $ne: false } };
+        const services = await Service.find(query).sort({ order: 1 });
         res.json(services);
     } catch (error) {
         res.status(500).json({ message: "Error fetching services" });

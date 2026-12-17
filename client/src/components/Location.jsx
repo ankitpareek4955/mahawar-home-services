@@ -1,95 +1,126 @@
-import React, { useState } from "react";
-import GooglePlacesAutocomplete from "react-google-places-autocomplete";
-import { Loader, Locate, MapPin } from "lucide-react";
+import { useState } from "react";
+import { MapPin, CheckCircle2 } from "lucide-react";
+import siteConfig from "../config/siteConfig";
+import KotaMapPicker from "./KotaMapPicker";
 
-export const Location = () => {
-    const [currentLocation, setCurrentLocation] = useState(null);
-    const [isLoading, setIsLoading] = useState(false);
-    const [error, setError] = useState(null);
-
-    const getCurrentLocation = () => {
-        setIsLoading(true);
-        setError(null);
-
-        if ("geolocation" in navigator) {
-            navigator.geolocation.getCurrentPosition(
-                // Success callback
-                (position) => {
-                    const { latitude, longitude } = position.coords;
-
-                    // Use Google Places to get a readable address
-                    const geocoder = new window.google.maps.Geocoder();
-                    geocoder.geocode(
-                        { location: { lat: latitude, lng: longitude } },
-                        (results, status) => {
-                            setIsLoading(false);
-                            if (status === "OK" && results[0]) {
-                                setCurrentLocation({
-                                    label: results[0].formatted_address,
-                                    value: {
-                                        description:
-                                            results[0].formatted_address,
-                                        place_id: results[0].place_id,
-                                    },
-                                });
-                            } else {
-                                setError("Unable to get location details");
-                            }
-                        }
-                    );
-                },
-                // Error callback
-                (error) => {
-                    setIsLoading(false);
-                    switch (error.code) {
-                        case error.PERMISSION_DENIED:
-                            setError("Location access denied by user");
-                            break;
-                        case error.POSITION_UNAVAILABLE:
-                            setError("Location information is unavailable");
-                            break;
-                        case error.TIMEOUT:
-                            setError("Location request timed out");
-                            break;
-                        default:
-                            setError("An unknown error occurred");
-                    }
-                }
-            );
-        } else {
-            setError("Geolocation is not supported by this browser");
-            setIsLoading(false);
+export const Location = ({ onLocationSaved }) => {
+    const saved = (() => {
+        try {
+            return JSON.parse(localStorage.getItem("mhs_selected_location") || "null");
+        } catch {
+            return null;
         }
+    })();
+
+    const [locality, setLocality] = useState(saved?.locality || "");
+    const [pincode, setPincode] = useState(saved?.pincode || "");
+    const [coordinates, setCoordinates] = useState(
+        saved?.lat && saved?.lng
+            ? { lat: saved.lat, lng: saved.lng }
+            : siteConfig.mapCenter
+    );
+    const [savedMsg, setSavedMsg] = useState(false);
+
+    const handleLocalitySelect = (name) => {
+        setLocality(name);
+        const found = siteConfig.localities.find((l) => l.name === name);
+        if (found) {
+            setPincode(found.pincode);
+            setCoordinates({ lat: found.lat, lng: found.lng });
+        }
+        setSavedMsg(false);
+    };
+
+    const handleSave = () => {
+        const data = {
+            locality: locality || "Kota City",
+            pincode: pincode || "324001",
+            lat: coordinates.lat,
+            lng: coordinates.lng,
+            city: siteConfig.city,
+            state: siteConfig.state,
+        };
+        try {
+            localStorage.setItem("mhs_selected_location", JSON.stringify(data));
+            window.dispatchEvent(new Event("mhs-location-updated"));
+        } catch {
+            // ignore
+        }
+        setSavedMsg(true);
+        if (onLocationSaved) onLocationSaved(data);
     };
 
     return (
-        <div className="w-96 min-h-80 p-10 pt-5 relative">
-            {isLoading && (
-                <div className="absolute top-7 right-4">
-                    <Loader size={18} className="animate-spin" />
+        <div className="w-[90vw] max-w-lg p-5 sm:p-6 pt-1 space-y-4">
+            <div>
+                <h2 className="text-lg font-bold text-stone-900 flex items-center gap-2">
+                    <MapPin size={18} className="text-orange-600" />
+                    Select Your Kota Service Area
+                </h2>
+                <p className="text-xs text-stone-600 mt-1">
+                    {siteConfig.brandName} operates exclusively in {siteConfig.city},{" "}
+                    {siteConfig.state}.
+                </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label className="block text-xs font-bold uppercase text-stone-600 mb-1">
+                        Kota Locality
+                    </label>
+                    <select
+                        value={locality}
+                        onChange={(e) => handleLocalitySelect(e.target.value)}
+                        className="w-full h-11 px-3 rounded-xl border border-stone-300 bg-stone-50 text-sm font-medium outline-none focus:border-orange-500"
+                    >
+                        <option value="">Choose locality...</option>
+                        {siteConfig.localities.map((loc) => (
+                            <option key={loc.name} value={loc.name}>
+                                {loc.name} ({loc.pincode})
+                            </option>
+                        ))}
+                    </select>
                 </div>
-            )}
+                <div>
+                    <label className="block text-xs font-bold uppercase text-stone-600 mb-1">
+                        City & State (Locked)
+                    </label>
+                    <input
+                        type="text"
+                        value="Kota, Rajasthan"
+                        readOnly
+                        className="w-full h-11 px-3 rounded-xl border border-stone-200 bg-stone-100 text-stone-600 text-sm font-semibold"
+                    />
+                </div>
+            </div>
 
-            {error && <div className="text-red-500 mb-2">{error}</div>}
+            <KotaMapPicker
+                coordinates={coordinates}
+                onCoordinatesChange={(coords) => {
+                    setCoordinates(coords);
+                    setSavedMsg(false);
+                }}
+                localityName={locality}
+                heightClass="h-56"
+            />
 
-            <div className="w-full flex flex-col gap-2">
-                <GooglePlacesAutocomplete
-                    apiKey={import.meta.env.VITE_PLACES_NEW_API_KEY}
-                    apiOptions={{ language: "en", region: "in" }}
-                    selectProps={{
-                        value: currentLocation,
-                        onChange: setCurrentLocation,
-                        placeholder: "Select a location",
-                        className: "w-full flex-grow",
-                    }}
-                />
+            <div className="flex items-center justify-between gap-3 pt-1">
+                {savedMsg ? (
+                    <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700">
+                        <CheckCircle2 size={16} />
+                        Location saved for Kota!
+                    </span>
+                ) : (
+                    <span className="text-xs text-stone-500">
+                        Need help? Call {siteConfig.displayPhone}
+                    </span>
+                )}
                 <button
-                    onClick={getCurrentLocation}
-                    className="rounded text-blue-600 hover:bg-slate-200 transition-colors flex items-center gap-2 uppercase text-sm tracking-wide p-2"
-                    disabled={isLoading}
+                    type="button"
+                    onClick={handleSave}
+                    className="px-5 py-2.5 rounded-xl bg-stone-900 hover:bg-orange-600 text-white text-sm font-bold transition"
                 >
-                    <Locate size={20} />
-                    <h1>Use Current Location</h1>
+                    Confirm Location
                 </button>
             </div>
         </div>

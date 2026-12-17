@@ -1,15 +1,27 @@
 import { Link } from "react-router-dom";
-import { logo } from "../../assets";
+import siteConfig from "../../config/siteConfig";
 
 export default function AdminSidebar() {
     return (
-        <div className="flex items-center gap-0.5">
-            <img src={logo} alt="" className="h-10" />
+        <div className="flex items-center justify-between w-full lg:w-auto gap-3">
+            <Link to="/admin" className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-orange-600 text-white font-extrabold flex items-center justify-center">
+                    M
+                </div>
+                <div>
+                    <span className="block text-base sm:text-lg font-extrabold text-stone-900 leading-tight">
+                        {siteConfig.brandName}
+                    </span>
+                    <span className="block text-[11px] font-semibold text-stone-600">
+                        Owner Panel • {siteConfig.ownerName}
+                    </span>
+                </div>
+            </Link>
             <Link
-                to="/admin"
-                className="text-2xl tracking-tighter font-semibold logo pb-2 hover:text-green-600 transition-colors duration-300"
+                to="/"
+                className="lg:hidden px-3 py-1.5 rounded-lg border border-stone-900 text-xs font-bold bg-white"
             >
-                GENIE
+                View Site
             </Link>
         </div>
     );

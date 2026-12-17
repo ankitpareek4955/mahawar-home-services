@@ -1,54 +1,24 @@
-import { Autocomplete, LoadScript } from "@react-google-maps/api";
 import { MdLocationPin } from "react-icons/md";
-import { useRef } from "react";
+import siteConfig from "../config/siteConfig";
 
-const libraries = ["places"];
-
-const PlacesAutocomplete = () => {
-    const autocompleteRef = useRef(null);
-
-    const onLoad = (autocomplete) => {
-        autocompleteRef.current = autocomplete;
-    };
-
-    const onPlaceChanged = () => {
-        if (autocompleteRef.current !== null) {
-            const place = autocompleteRef.current.getPlace();
-        } else {
-            console.log();
-        }
-    };
-
-    const options = {
-        componentRestrictions: { country: "in" },
-    };
-
+export default function KotaLocalitySelect({ value, onChange }) {
     return (
-        <div className="p-10">
-            <LoadScript
-                googleMapsApiKey={import.meta.env.VITE_PLACES_NEW_API_KEY}
-                libraries={libraries}
-                id="script-loader"
+        <div className="flex items-center border border-stone-300 rounded-xl bg-white overflow-hidden">
+            <div className="px-3 py-2 text-orange-600">
+                <MdLocationPin size="18px" />
+            </div>
+            <select
+                value={value || ""}
+                onChange={(e) => onChange?.(e.target.value)}
+                className="w-full text-sm px-2 py-2.5 bg-transparent outline-none"
             >
-                <div className="flex items-center ring-1 ring-black rounded outline-none focus-within:ring-1 focus-within:ring-blue-400 focus-within:border-0 transition-all overflow-hidden">
-                    <div className="px-3 py-1">
-                        <MdLocationPin size="17px" />
-                    </div>
-                    <Autocomplete
-                        onLoad={onLoad}
-                        onPlaceChanged={onPlaceChanged}
-                        options={options}
-                    >
-                        <input
-                            type="text"
-                            placeholder="Enter a location"
-                            className="text-sm text-ellipsis outline-none ring-1 ring-black px-3 py-2 bg-transparent focus-within:ring-1 focus-within:ring-blue-400 focus-within:border-0 transition-all"
-                        />
-                    </Autocomplete>
-                </div>
-            </LoadScript>
+                <option value="">Select Kota Locality</option>
+                {siteConfig.localities.map((loc) => (
+                    <option key={loc.name} value={loc.name}>
+                        {loc.name}, Kota ({loc.pincode})
+                    </option>
+                ))}
+            </select>
         </div>
     );
-};
-
-export default PlacesAutocomplete;
+}

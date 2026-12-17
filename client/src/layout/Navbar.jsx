@@ -1,22 +1,20 @@
 import { useEffect, useState, useCallback, useContext } from "react";
 import { Link, useNavigate } from "react-router-dom";
-
-import { bookings, cart, logo } from "../assets";
-import { HiUser } from "react-icons/hi2";
+import { Phone, ShoppingBag, Menu, X, MapPin, Globe, Shield, ClipboardList } from "lucide-react";
 
 import Login from "../components/Login";
 import Register from "../components/Register";
 import PortalLayout from "../components/PortalLayout";
+import Location from "../components/Location";
 
 import { CartContext } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import PortalContext from "../context/PortalContext";
-import { MdLocationPin } from "react-icons/md";
-import Location from "../components/Location";
+import siteConfig from "../config/siteConfig";
 
 export default function Navbar() {
     const navigate = useNavigate();
-
     const {
         showAddress,
         openAddress,
@@ -29,18 +27,39 @@ export default function Navbar() {
         closeRegister,
     } = useContext(PortalContext);
 
-    const { isAuthenticated, user, login, logout, setIsAuthenticated } = useAuth();
+    const { isAuthenticated, user, login, logout } = useAuth();
     const { getCartCount } = useContext(CartContext);
+    const { lang, toggleLanguage } = useLanguage();
 
-    const [top, setTop] = useState(true);
+    const [scrolled, setScrolled] = useState(false);
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [selectedLocality, setSelectedLocality] = useState(() => {
+        try {
+            const saved = JSON.parse(localStorage.getItem("mhs_selected_location") || "null");
+            return saved?.locality || "Kota, Rajasthan";
+        } catch {
+            return "Kota, Rajasthan";
+        }
+    });
 
     useEffect(() => {
-        const scrollHandler = () => {
-            window.scrollY > 10 ? setTop(false) : setTop(true);
-        };
+        const scrollHandler = () => setScrolled(window.scrollY > 10);
         window.addEventListener("scroll", scrollHandler);
         return () => window.removeEventListener("scroll", scrollHandler);
-    }, [top]);
+    }, []);
+
+    useEffect(() => {
+        const syncLoc = () => {
+            try {
+                const saved = JSON.parse(localStorage.getItem("mhs_selected_location") || "null");
+                if (saved?.locality) setSelectedLocality(`${saved.locality}, Kota`);
+            } catch {
+                // ignore
+            }
+        };
+        window.addEventListener("mhs-location-updated", syncLoc);
+        return () => window.removeEventListener("mhs-location-updated", syncLoc);
+    }, []);
 
     const handleLoginSuccess = useCallback(
         (userData) => {
@@ -59,141 +78,242 @@ export default function Navbar() {
     );
 
     const handleLogout = useCallback(async () => {
-        try {
-            await logout();
-            navigate("/");
-        } catch (error) {
-            console.error("Logout failed", error);
-        }
+        await logout();
+        setMobileMenuOpen(false);
+        navigate("/");
     }, [logout, navigate]);
 
-    const [cartCount, setCartCount] = useState(0);
-
-    useEffect(() => {
-        setCartCount(getCartCount());
-    }, [getCartCount]);
+    const cartCount = getCartCount();
 
     return (
         <>
-            <div
-                className={`bg-[#FFFFEE] px-10 ${
-                    !top && `shadow-xl border-b border-black`
+            <header
+                className={`bg-[#FFFDF5]/95 backdrop-blur border-b border-stone-900 transition-shadow ${
+                    scrolled ? "shadow-md" : ""
                 }`}
             >
-                <nav
-                    className={` w-full flex items-center justify-between py-3 select-none z-40 border-b border-black ${
-                        !top && `border-b-0`
-                    }`}
-                >
-                    <div className="flex items-center gap-0.5">
-                        <div className="pt-2">
-                            <img src={logo} alt="" className="h-10" />
-                        </div>
-                        <Link
-                            to="/"
-                            className="text-2xl tracking-tighter font-semibold logo  hover:text-green-600 transition-colors duration-300"
-                        >
-                            GENIE
+                <div className="max-w-7xl mx-auto px-4 sm:px-8 py-2.5 flex items-center justify-between gap-3">
+                    {/* Brand Logo */}
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <Link to="/" className="flex items-center gap-2.5 group min-w-0">
+                            <div className="w-10 h-10 rounded-xl bg-orange-600 text-white font-extrabold flex items-center justify-center text-lg shadow-sm shrink-0">
+                                M
+                            </div>
+                            <div className="min-w-0">
+                                <span className="block text-base sm:text-xl font-extrabold tracking-tight text-stone-900 group-hover:text-orange-600 transition truncate">
+                                    {siteConfig.brandName}
+                                </span>
+                                <span className="block text-[11px] font-medium text-stone-600 truncate">
+                                    Kota • {siteConfig.ownerName}
+                                </span>
+                            </div>
                         </Link>
                         {isAuthenticated && user?.role === "admin" && (
                             <Link
                                 to="/admin"
-                                className="text-xs uppercase font-semibold font-[NeuwMachina] tracking-wide mt-0.5 mx-2 bg-orange-200 border border-orange-600 rounded-md px-2 py-0.5 hover:text-orange-600 transition-colors duration-300"
+                                className="hidden sm:inline-flex items-center gap-1 text-xs uppercase font-bold bg-amber-200 border border-amber-700 text-stone-900 rounded-lg px-2.5 py-1 hover:bg-amber-300 transition shrink-0"
                             >
+                                <Shield size={13} />
                                 Admin
                             </Link>
                         )}
                     </div>
-                    <div className="hidden md:flex">
-                        <div className="flex items-center ring-1 ring-black rounded outline-none focus-within:ring-1 focus-within:ring-blue-400 focus-within:border-0 transition-all overflow-hidden">
-                            <div className="px-3 py-1">
-                                <MdLocationPin size="17px" />
-                            </div>
-                            <input
-                                onClick={openAddress}
-                                type="text"
-                                value=""
-                                placeholder="Enter a location"
-                                className="text-sm text-ellipsis outline-none ring-1 ring-black px-3 py-2 bg-transparent focus-within:ring-1 focus-within:ring-blue-400 focus-within:border-0 transition-all"
-                            />
-                        </div>
-                    </div>
-                    <div className="hidden items-center gap-8 md:flex">
-                        <Link to="/viewcart">
-                            <div className="flex items-center gap-2 hover:text-orange-500">
-                                <img
-                                    id="cart"
-                                    name="cart"
-                                    src={cart}
-                                    alt="Cart"
-                                    className="h-6"
-                                />
-                                <div className="flex items-center gap-1 w-20 h-6">
-                                    <span>Cart</span>
-                                    <div className="flex">
-                                        (
-                                        <span className="pt-[0.055rem]">
-                                            {cartCount}
-                                        </span>
-                                        )
-                                    </div>
-                                </div>
-                            </div>
+
+                    {/* Desktop Kota Location Selector */}
+                    <button
+                        type="button"
+                        onClick={openAddress}
+                        className="hidden lg:flex items-center gap-2 px-3.5 py-2 rounded-xl border border-stone-400 bg-white hover:border-orange-500 text-sm text-stone-800 transition max-w-xs"
+                    >
+                        <MapPin size={16} className="text-orange-600 shrink-0" />
+                        <span className="truncate font-medium">{selectedLocality}</span>
+                    </button>
+
+                    {/* Desktop Actions */}
+                    <div className="hidden md:flex items-center gap-3">
+                        <button
+                            type="button"
+                            onClick={toggleLanguage}
+                            title="Switch Language (English / Hindi)"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-xs font-bold text-stone-800 transition"
+                        >
+                            <Globe size={14} className="text-orange-600" />
+                            {lang === "en" ? "हिंदी" : "EN"}
+                        </button>
+
+                        <a
+                            href={siteConfig.telLink}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-sm font-bold shadow-sm transition"
+                        >
+                            <Phone size={15} />
+                            <span>{siteConfig.displayPhone}</span>
+                        </a>
+
+                        <Link
+                            to="/viewcart"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-stone-300 bg-white hover:border-stone-900 text-sm font-semibold transition"
+                        >
+                            <ShoppingBag size={16} />
+                            <span>Cart ({cartCount})</span>
                         </Link>
-                        {isAuthenticated && user ? (
-                            <Link to="/bookings">
-                                <div className="flex gap-2 hover:text-orange-500">
-                                    <img
-                                        src={bookings}
-                                        alt="Bookings"
-                                        className="h-6"
-                                    />
-                                    <span className="h-6">Bookings</span>
-                                </div>
-                            </Link>
-                        ) : null}
-                        <div className="w-[0.09rem] h-6 bg-black rounded-full"></div>
+
                         {isAuthenticated && user ? (
                             <>
-                                <div>
-                                    <span className="h-6">
-                                        Hi, {user?.first_name}
-                                    </span>
-                                </div>
+                                <Link
+                                    to="/bookings"
+                                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-stone-300 bg-white hover:border-stone-900 text-sm font-semibold transition"
+                                >
+                                    <ClipboardList size={16} />
+                                    <span>Bookings</span>
+                                </Link>
                                 <button
                                     onClick={handleLogout}
-                                    className="px-4 py-1 rounded border-2 border-black hover:bg-red-500 hover:text-white hover:border-red-500 transition-colors"
+                                    className="px-3 py-2 rounded-xl border border-stone-900 text-sm font-semibold hover:bg-red-600 hover:text-white hover:border-red-600 transition"
                                 >
                                     Logout
                                 </button>
                             </>
                         ) : (
-                            <>
-                                <div
-                                    onClick={openLogin}
-                                    className="flex gap-2 hover:text-orange-500"
-                                >
-                                    <span className="h-6 ">Login</span>
-                                </div>
-                                <div
-                                    onClick={openRegister}
-                                    className="group relative px-4 py-1 rounded flex items-center justify-center gap-1 border-2 border-black overflow-hidden hover:rounded-full hover:text-white duration-200 transition-all"
-                                >
-                                    <div className="w-full h-full relative flex items-center justify-center gap-2 z-50">
-                                        <HiUser htmlFor="user" size="18px" />
-                                        <label htmlFor="user" className="h-6">
-                                            Register
-                                        </label>
-                                    </div>
-                                    <div className="absolute -bottom-full h-full w-full bg-blue-400 group-hover:bottom-0 transition-bottom duration-400 ease"></div>
-                                </div>
-                            </>
+                            <button
+                                type="button"
+                                onClick={openLogin}
+                                className="px-3.5 py-2 rounded-xl border-2 border-stone-900 text-sm font-bold hover:bg-stone-900 hover:text-white transition"
+                            >
+                                Login
+                            </button>
                         )}
                     </div>
-                </nav>
-            </div>
+
+                    {/* Mobile Quick Controls */}
+                    <div className="flex md:hidden items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={toggleLanguage}
+                            className="px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-bold"
+                        >
+                            {lang === "en" ? "हिंदी" : "EN"}
+                        </button>
+                        <Link
+                            to="/viewcart"
+                            aria-label="Cart"
+                            className="relative p-2 rounded-lg border border-stone-300 bg-white"
+                        >
+                            <ShoppingBag size={18} />
+                            {cartCount > 0 && (
+                                <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-orange-600 text-white text-[10px] font-bold flex items-center justify-center">
+                                    {cartCount}
+                                </span>
+                            )}
+                        </Link>
+                        <button
+                            type="button"
+                            onClick={() => setMobileMenuOpen((o) => !o)}
+                            aria-label="Toggle Menu"
+                            className="p-2 rounded-lg border border-stone-900 bg-amber-100"
+                        >
+                            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+                        </button>
+                    </div>
+                </div>
+
+                {/* Mobile Slide-Down Drawer */}
+                {mobileMenuOpen && (
+                    <div className="md:hidden border-t border-stone-300 bg-white px-4 py-4 space-y-3 shadow-lg">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setMobileMenuOpen(false);
+                                openAddress();
+                            }}
+                            className="w-full flex items-center justify-between p-3 rounded-xl border border-stone-300 bg-stone-50 text-sm font-semibold"
+                        >
+                            <span className="inline-flex items-center gap-2">
+                                <MapPin size={16} className="text-orange-600" />
+                                {selectedLocality}
+                            </span>
+                            <span className="text-xs text-orange-700 font-bold">Change</span>
+                        </button>
+
+                        <div className="grid grid-cols-2 gap-2">
+                            <Link
+                                to="/viewcart"
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="flex items-center justify-center gap-2 p-3 rounded-xl border border-stone-300 font-semibold text-sm"
+                            >
+                                <ShoppingBag size={16} />
+                                Cart ({cartCount})
+                            </Link>
+                            <a
+                                href="#quick-book"
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="flex items-center justify-center gap-2 p-3 rounded-xl bg-amber-200 border border-amber-500 font-bold text-sm"
+                            >
+                                Quick Book
+                            </a>
+                        </div>
+
+                        {isAuthenticated && user ? (
+                            <div className="space-y-2">
+                                <div className="flex items-center justify-between text-sm px-1">
+                                    <span className="font-semibold text-stone-700">
+                                        Hi, {user.first_name}
+                                    </span>
+                                    {user.role === "admin" && (
+                                        <Link
+                                            to="/admin"
+                                            onClick={() => setMobileMenuOpen(false)}
+                                            className="px-3 py-1 rounded-lg bg-amber-200 border border-amber-700 font-bold text-xs"
+                                        >
+                                            Open Admin Panel
+                                        </Link>
+                                    )}
+                                </div>
+                                <div className="grid grid-cols-2 gap-2">
+                                    <Link
+                                        to="/bookings"
+                                        onClick={() => setMobileMenuOpen(false)}
+                                        className="text-center p-2.5 rounded-xl border border-stone-300 text-sm font-semibold"
+                                    >
+                                        My Bookings
+                                    </Link>
+                                    <button
+                                        onClick={handleLogout}
+                                        className="p-2.5 rounded-xl border border-red-500 text-red-600 text-sm font-semibold"
+                                    >
+                                        Logout
+                                    </button>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-2 gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setMobileMenuOpen(false);
+                                        openLogin();
+                                    }}
+                                    className="p-2.5 rounded-xl border-2 border-stone-900 font-bold text-sm"
+                                >
+                                    Login / Admin
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setMobileMenuOpen(false);
+                                        openRegister();
+                                    }}
+                                    className="p-2.5 rounded-xl bg-stone-900 text-white font-bold text-sm"
+                                >
+                                    Register
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                )}
+            </header>
+
             <PortalLayout isOpen={showAddress} onClose={closeAddress}>
-                <Location />
+                <Location onLocationSaved={closeAddress} />
             </PortalLayout>
             <PortalLayout isOpen={showLogin} onClose={closeLogin}>
                 <Login

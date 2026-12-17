@@ -4,7 +4,12 @@ const paymentSchema = new mongoose.Schema({
     user: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "User",
-        required: true,
+        required: false,
+    },
+    bookingId: {
+        type: String,
+        unique: true,
+        sparse: true,
     },
     orderId: {
         type: String,
@@ -14,34 +19,94 @@ const paymentSchema = new mongoose.Schema({
     paymentId: {
         type: String,
         unique: true,
-        sparse: true, // Allows null/undefined values
+        sparse: true,
     },
     amount: {
         type: Number,
         required: true,
+        default: 0,
     },
     currency: {
         type: String,
         required: true,
         default: "INR",
     },
+    paymentMode: {
+        type: String,
+        enum: ["PAY_AFTER_SERVICE", "RAZORPAY"],
+        default: "PAY_AFTER_SERVICE",
+    },
     status: {
         type: String,
-        enum: ['SERVICE_BOOKED', 'PROVIDER_ASSIGNED', 'SERVICE_COMPLETED'],
-        default: 'SERVICE_BOOKED'
+        enum: [
+            "Pending",
+            "Confirmed",
+            "Assigned",
+            "Completed",
+            "Cancelled",
+            "SERVICE_BOOKED",
+            "PROVIDER_ASSIGNED",
+            "SERVICE_COMPLETED",
+        ],
+        default: "Pending",
     },
     method: {
-        type:String,
+        type: String,
+        default: "Pay After Service (Cash / UPI on Visit)",
     },
     failureReason: {
         type: String,
+    },
+    serviceCategory: {
+        type: String,
+        default: "",
+    },
+    issueDescription: {
+        type: String,
+        default: "",
+    },
+    preferredDate: {
+        type: String,
+        default: "",
+    },
+    timeSlot: {
+        type: String,
+        default: "",
+    },
+    city: {
+        type: String,
+        default: "Kota",
+    },
+    state: {
+        type: String,
+        default: "Rajasthan",
+    },
+    locality: {
+        type: String,
+        default: "",
+    },
+    address: {
+        type: String,
+        default: "",
+    },
+    landmark: {
+        type: String,
+        default: "",
+    },
+    pincode: {
+        type: String,
+        default: "",
+    },
+    coordinates: {
+        lat: { type: Number },
+        lng: { type: Number },
     },
     items: [
         {
             serviceId: {
                 type: mongoose.Schema.Types.ObjectId,
                 ref: "Service",
-                required: true,
+                required: false,
             },
             image: String,
             title: String,
@@ -51,10 +116,10 @@ const paymentSchema = new mongoose.Schema({
         },
     ],
     summary: {
-        subtotal: Number,
-        tax: Number,
-        total: Number,
-        itemCount: Number,
+        subtotal: { type: Number, default: 0 },
+        tax: { type: Number, default: 0 },
+        total: { type: Number, default: 0 },
+        itemCount: { type: Number, default: 0 },
     },
     customerDetails: {
         name: String,
@@ -78,7 +143,6 @@ const paymentSchema = new mongoose.Schema({
     },
 });
 
-// Update the updatedAt timestamp before saving
 paymentSchema.pre("save", function (next) {
     this.updatedAt = new Date();
     next();

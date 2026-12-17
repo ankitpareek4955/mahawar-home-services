@@ -1,170 +1,31 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { getDashboardStats } from "../../utils/api";
-import { Calendar, TrendingUp, ChevronDown } from "lucide-react";
 import {
-    LineChart,
-    Line,
-    XAxis,
-    YAxis,
-    CartesianGrid,
-    Tooltip,
-    ResponsiveContainer,
-} from "recharts";
+    Calendar,
+    Clock,
+    CheckCircle2,
+    CheckCheck,
+    TrendingUp,
+    Phone,
+    ArrowRight,
+} from "lucide-react";
+import siteConfig from "../../config/siteConfig";
 
-const TimeRangeSelector = ({ value, onChange }) => (
-    <div className="relative">
-        <select
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            className="appearance-none bg-white border border-gray-300 rounded-md px-4 py-1 pr-8 focus:outline-none focus:ring-2 focus:ring-green-500"
-        >
-            <option value="all">All Time</option>
-            <option value="today">Today</option>
-            <option value="week">This Week</option>
-            <option value="month">This Month</option>
-            <option value="year">This Year</option>
-        </select>
-        <ChevronDown
-            className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-500"
-            size={16}
-        />
-    </div>
-);
-
-const StatCard = ({ title, value, icon: Icon, color }) => (
-    <div className="bg-yellow-100 bg-opacity-40 p-4 px-6 rounded-2xl border border-yellow-400 shadow-md">
-        <div className="flex items-center justify-between">
+const SummaryCard = ({ title, value, icon: Icon, cardClass, iconClass }) => (
+    <div className={`p-4 sm:p-5 rounded-2xl border-2 border-stone-900 shadow-sm ${cardClass}`}>
+        <div className="flex items-center justify-between gap-2">
             <div>
-                <p className="text-sm text-gray-500 mb-1 uppercase">{title}</p>
-                <h3 className="text-4xl font-bold">{value}</h3>
+                <p className="text-xs font-bold uppercase tracking-wide text-stone-600">
+                    {title}
+                </p>
+                <h3 className="text-3xl sm:text-4xl font-extrabold text-stone-900 mt-1">
+                    {value}
+                </h3>
             </div>
-            <div className={`p-3 rounded-full ${color}`}>
-                <Icon size={24} className="text-white" />
+            <div className={`p-3 rounded-xl ${iconClass}`}>
+                <Icon size={22} className="text-white" />
             </div>
-        </div>
-    </div>
-);
-
-const RecentPaymentsTable = ({ payments }) => (
-    <div className="bg-blue-50 bg-opacity-40 p-4 px-6 rounded-2xl shadow-md flex-grow border border-blue-400">
-        <h3 className="text-sm text-gray-500 my-1 uppercase">Recent Payments</h3>
-        <div className="overflow-auto mt-5">
-            <table className="min-w-full">
-                <thead>
-                    <tr className="border-b text-neutral-600 text-xs uppercase tracking-wide">
-                        <th className="text-left py-2">Order ID</th>
-                        <th className="text-left py-2">Customer</th>
-                        <th className="text-left py-2">Amount</th>
-                        <th className="text-left py-2">Status</th>
-                        <th className="text-left py-2">Date</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {payments?.map((payment) => (
-                        <tr key={payment._id} className="border-b text-sm">
-                            <td className="py-2">
-                                {payment.orderId.slice(-6)}
-                            </td>
-                            <td className="py-2">
-                                {payment.user.first_name}{" "}
-                                {payment.user.last_name}
-                            </td>
-                            <td className="py-2">₹{payment.summary.total}</td>
-                            <td className="py-2">
-                                <span
-                                    className={`px-2 py-1 rounded-md text-xs uppercase ${
-                                        payment.status === "captured"
-                                            ? "bg-green-100 border border-green-500 text-green-800"
-                                            : payment.status === "pending"
-                                            ? "bg-yellow-100 border border-yellow-500 text-yellow-800"
-                                            : "bg-red-100 border border-red-500 text-red-800"
-                                    }`}
-                                >
-                                    {payment.status}
-                                </span>
-                            </td>
-                            <td className="py-2">
-                                {new Date(payment.createdAt)
-                                    .toLocaleDateString("en-GB", {
-                                        day: "2-digit",
-                                        month: "2-digit",
-                                        year: "numeric",
-                                    })
-                                    .replace(/\//g, "-")}
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div>
-    </div>
-);
-
-const RevenueChart = ({ data }) => (
-    <div className="bg-green-100 bg-opacity-40 rounded-2xl border border-green-600 shadow-md">
-        <h3 className="text-sm uppercase text-gray-500 mb-6 px-6 pt-4">
-            Monthly Revenue
-        </h3>
-        <div className="h-44 pl-1 pr-6 text-xs">
-            {data.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={data}>
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="month" />
-                        <YAxis />
-                        <Tooltip
-                            formatter={(value) => `₹${value.toLocaleString()}`}
-                        />
-                        <Line
-                            type="monotone"
-                            dataKey="total"
-                            stroke="#16a34a"
-                            strokeWidth={2}
-                        />
-                    </LineChart>
-                </ResponsiveContainer>
-            ) : (
-                <div className="flex items-center justify-center h-full text-gray-500">
-                    No revenue data available
-                </div>
-            )}
-        </div>
-    </div>
-);
-
-const TopServicesChart = ({ data }) => (
-    <div className="bg-red-100 bg-opacity-40 p-6 rounded-2xl border border-red-600 shadow-md">
-        <h3 className="text-sm text-gray-500 mb-4 uppercase">Top Services</h3>
-        <div className="h-40 space-y-4 overflow-y-auto pr-4">
-            {data && data.length > 0 ? (
-                data.map((service) => (
-                    <div key={service._id} className="relative">
-                        <div className="flex justify-between mb-1">
-                            <span className="text-sm font-medium truncate max-w-[70%]">
-                                {service._id}
-                            </span>
-                            <span className="text-sm text-gray-500">
-                                ₹{service.revenue.toLocaleString()}
-                            </span>
-                        </div>
-                        <div className="w-full bg-red-200 rounded-full h-2">
-                            <div
-                                className="bg-red-500 rounded-full h-2"
-                                style={{
-                                    width: `${
-                                        (service.revenue / data[0].revenue) *
-                                        100
-                                    }%`,
-                                }}
-                            />
-                        </div>
-                    </div>
-                ))
-            ) : (
-                <div className="text-center text-gray-500">
-                    No services data available
-                </div>
-            )}
         </div>
     </div>
 );
@@ -181,125 +42,207 @@ export default function AdminDashboard() {
                 setLoading(true);
                 setError(null);
                 const data = await getDashboardStats(timeRange);
-                // Ensure all required properties exist with default values
-                setStats({
-                    totalServices: data.totalServices || 0,
-                    totalServiceDetails: data.totalServiceDetails || 0,
-                    totalUsers: data.totalUsers || 0,
-                    totalPayments: data.totalPayments || 0,
-                    revenue: data.revenue || { total: 0, count: 0 },
-                    monthlyRevenue: data.monthlyRevenue || [],
-                    paymentStatusStats: data.paymentStatusStats || [],
-                    topServices: data.topServices || [],
-                    recentPayments: data.recentPayments || [],
-                    timeRange: data.timeRange,
-                });
-            } catch (error) {
-                console.error("Error fetching dashboard stats:", error);
-                setError(error.message || "Failed to fetch dashboard stats");
+                setStats(data);
+            } catch (err) {
+                setError(err?.message || "Failed to load dashboard stats");
             } finally {
                 setLoading(false);
             }
         };
-
         fetchStats();
     }, [timeRange]);
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center h-[calc(100vh-200px)]">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-500" />
+            <div className="flex items-center justify-center h-64">
+                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-orange-600" />
             </div>
         );
     }
 
     if (error) {
         return (
-            <div className="flex items-center justify-center h-[calc(100vh-200px)]">
-                <div className="text-center">
-                    <p className="text-red-500 mb-4">{error}</p>
-                    <button
-                        onClick={() => window.location.reload()}
-                        className="bg-green-500 text-white px-4 py-2 rounded-md hover:bg-green-600"
-                    >
-                        Retry
-                    </button>
-                </div>
+            <div className="p-6 bg-red-50 border border-red-300 rounded-2xl text-center space-y-3">
+                <p className="text-red-700 font-semibold">{error}</p>
+                <button
+                    onClick={() => window.location.reload()}
+                    className="bg-stone-900 text-white px-4 py-2 rounded-xl text-sm font-bold"
+                >
+                    Retry
+                </button>
             </div>
         );
     }
 
-    if (!stats) {
-        return (
-            <div className="flex items-center justify-center h-[calc(100vh-200px)]">
-                <p className="text-gray-500">No data available</p>
-            </div>
-        );
-    }
-
-    const monthNames = [
-        "Jan",
-        "Feb",
-        "Mar",
-        "Apr",
-        "May",
-        "Jun",
-        "Jul",
-        "Aug",
-        "Sep",
-        "Oct",
-        "Nov",
-        "Dec",
-    ];
-
-    // Ensure we have data for all months with 0 values for missing months
-    const chartData = Array.from({ length: 12 }, (_, i) => {
-        const existingData = stats.monthlyRevenue.find(
-            (item) => monthNames.indexOf(item.month) === i
-        );
-        return {
-            month: monthNames[i],
-            total: existingData ? existingData.total : 0,
-            count: existingData ? existingData.count : 0,
-        };
-    });
+    const cards = stats?.summaryCards || {
+        todaysBookings: 0,
+        pending: 0,
+        confirmed: 0,
+        completed: 0,
+    };
 
     return (
         <div className="space-y-6">
-            <div className="flex justify-between items-center mb-6">
-                <h1 className="text-4xl font-[NeuwMachinaBold] truncate">
-                    DASHBOARD
-                </h1>
-                <TimeRangeSelector value={timeRange} onChange={setTimeRange} />
+            <div className="flex flex-wrap justify-between items-center gap-3">
+                <div>
+                    <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900">
+                        Namaste {siteConfig.ownerName}
+                    </h1>
+                    <p className="text-xs sm:text-sm text-stone-600">
+                        Kota bookings summary & quick actions
+                    </p>
+                </div>
+
+                <select
+                    value={timeRange}
+                    onChange={(e) => setTimeRange(e.target.value)}
+                    className="bg-white border-2 border-stone-900 rounded-xl px-3 py-2 text-sm font-bold outline-none"
+                >
+                    <option value="all">All Time</option>
+                    <option value="today">Today</option>
+                    <option value="week">This Week</option>
+                    <option value="month">This Month</option>
+                </select>
             </div>
 
-            <div className="grid grid-cols-3 gap-6">
-                {/* Stats Grid */}
-                <div className="col-span-2 flex flex-col gap-6">
-                    <div className="grid grid-cols-2 gap-6">
-                        <StatCard
-                            title={`${
-                                timeRange === "all" ? "Total" : "Period"
-                            } Payments`}
-                            value={stats.totalPayments}
-                            icon={Calendar}
-                            color="bg-yellow-500"
-                        />
-                        <StatCard
-                            title="Revenue"
-                            value={`₹${stats.revenue.total.toLocaleString()}`}
-                            icon={TrendingUp}
-                            color="bg-purple-500"
-                        />
+            {/* 4 Key Summary Cards */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <SummaryCard
+                    title="Today's Bookings"
+                    value={cards.todaysBookings}
+                    icon={Calendar}
+                    cardClass="bg-amber-100"
+                    iconClass="bg-orange-600"
+                />
+                <SummaryCard
+                    title="Pending"
+                    value={cards.pending}
+                    icon={Clock}
+                    cardClass="bg-yellow-50"
+                    iconClass="bg-amber-600"
+                />
+                <SummaryCard
+                    title="Confirmed"
+                    value={cards.confirmed}
+                    icon={CheckCircle2}
+                    cardClass="bg-blue-50"
+                    iconClass="bg-blue-600"
+                />
+                <SummaryCard
+                    title="Completed"
+                    value={cards.completed}
+                    icon={CheckCheck}
+                    cardClass="bg-emerald-50"
+                    iconClass="bg-emerald-600"
+                />
+            </div>
+
+            {/* Revenue + Quick Link */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="bg-white border-2 border-stone-900 rounded-2xl p-5 flex items-center justify-between">
+                    <div>
+                        <p className="text-xs font-bold uppercase text-stone-500">
+                            Estimated Revenue ({timeRange})
+                        </p>
+                        <p className="text-3xl font-extrabold text-stone-900 mt-1">
+                            ₹{(stats?.revenue?.total || 0).toLocaleString("en-IN")}
+                        </p>
+                        <p className="text-xs text-stone-600 mt-1">
+                            Across {stats?.revenue?.count || 0} active/completed bookings
+                        </p>
                     </div>
-                    <RecentPaymentsTable payments={stats.recentPayments} />
+                    <div className="p-3 rounded-xl bg-emerald-600 text-white">
+                        <TrendingUp size={24} />
+                    </div>
                 </div>
 
-                {/* Charts Grid */}
-                <div className="grid grid-rows-2 gap-6">
-                    <RevenueChart data={chartData} />
-                    <TopServicesChart data={stats.topServices} />
+                <Link
+                    to="/admin/bookings"
+                    className="bg-stone-900 hover:bg-orange-600 text-white rounded-2xl p-5 flex items-center justify-between transition"
+                >
+                    <div>
+                        <p className="text-xs uppercase font-bold text-amber-300">
+                            Manage Requests
+                        </p>
+                        <p className="text-xl font-extrabold mt-1">
+                            Open All Bookings ({stats?.totalBookingsAllTime || 0})
+                        </p>
+                        <p className="text-xs text-stone-300 mt-1">
+                            Call customers, open Kota map pins & update status
+                        </p>
+                    </div>
+                    <ArrowRight size={24} />
+                </Link>
+            </div>
+
+            {/* Recent Bookings Mobile-Friendly List */}
+            <div className="bg-white border-2 border-stone-900 rounded-2xl p-4 sm:p-5 space-y-4">
+                <div className="flex items-center justify-between">
+                    <h2 className="text-base sm:text-lg font-extrabold text-stone-900">
+                        Recent Bookings
+                    </h2>
+                    <Link
+                        to="/admin/bookings"
+                        className="text-xs font-bold text-orange-700 hover:underline"
+                    >
+                        View & Filter All →
+                    </Link>
                 </div>
+
+                {!stats?.recentPayments?.length ? (
+                    <p className="text-sm text-stone-500 py-4 text-center">
+                        No bookings recorded yet.
+                    </p>
+                ) : (
+                    <div className="divide-y divide-stone-200">
+                        {stats.recentPayments.map((b) => {
+                            const phone = b.customerDetails?.phone || b.user?.phone || "";
+                            const name =
+                                b.customerDetails?.name ||
+                                `${b.user?.first_name || ""} ${b.user?.last_name || ""}`.trim() ||
+                                "Customer";
+                            return (
+                                <div
+                                    key={b._id}
+                                    className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                                >
+                                    <div>
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                            <span className="font-mono text-xs font-bold bg-amber-100 px-2 py-0.5 rounded">
+                                                {b.bookingId || b.orderId?.slice(-6)}
+                                            </span>
+                                            <span className="font-bold text-sm text-stone-900">
+                                                {name}
+                                            </span>
+                                            <span className="text-xs text-stone-600">
+                                                • {b.serviceCategory || b.items?.[0]?.title}
+                                            </span>
+                                        </div>
+                                        <p className="text-xs text-stone-500 mt-0.5">
+                                            {b.locality ? `${b.locality}, Kota` : "Kota"} •{" "}
+                                            {new Date(b.createdAt).toLocaleDateString("en-IN")} • ₹
+                                            {b.summary?.total || 0}
+                                        </p>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        {phone && (
+                                            <a
+                                                href={`tel:+91${phone}`}
+                                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-orange-600 text-white text-xs font-bold"
+                                            >
+                                                <Phone size={12} />
+                                                Call
+                                            </a>
+                                        )}
+                                        <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-stone-100 border border-stone-300">
+                                            {String(b.status || "Pending").replace(/_/g, " ")}
+                                        </span>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
             </div>
         </div>
     );

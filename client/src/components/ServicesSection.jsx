@@ -1,63 +1,94 @@
-import { useEffect, useState } from "react";
-import { getServices } from "../utils/api";
+import { useState } from "react";
 import Services from "./Services";
 import SkeletonService from "./SkeletonService";
 import { SkeletonTheme } from "react-loading-skeleton";
 import PortalLayout from "./PortalLayout";
 import ServiceDetails from "./ServiceDetails";
+import siteConfig from "../config/siteConfig";
+import { useLanguage } from "../context/LanguageContext";
 
-export default function ServicesSection() {
-    const [servicesData, setServicesData] = useState([]);
-    const [isLoading, setIsLoading] = useState(true);
+export default function ServicesSection({
+    services = [],
+    isLoading = false,
+    onQuickBookService,
+}) {
     const [selectedService, setSelectedService] = useState(null);
+    const { t } = useLanguage();
 
-    const handleServiceClick = (serviceName) => {
-        setSelectedService(serviceName);
-    };
-
-    useEffect(() => {
-        const fetchServices = async () => {
-            try {
-                setIsLoading(true);
-                const data = await getServices();
-                // Sort services based on the 'order' property
-                const sortedData = data.sort((a, b) => a.order - b.order);
-                setServicesData(sortedData);
-            } catch (error) {
-                console.error("Error fetching services:", error);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-
-        fetchServices();
-    }, []);
+    const displayServices =
+        services.length > 0 ? services : siteConfig.defaultServices;
 
     return (
         <>
-            <div id="services">
-                <h1 className="text-4xl py-4 font-[NeuwMachinaBold]">
-                    OUR SERVICES
-                </h1>
-                <SkeletonTheme baseColor="#bfdbfe" highlightColor="#F5F5DC">
-                    <div className="w-full grid grid-cols-1 min-[425px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4 py-4 text-center text-sm border-t border-black">
+            <section id="services" className="py-6 sm:py-10 scroll-mt-24">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b-2 border-stone-900">
+                    <div>
+                        <h2 className="text-2xl sm:text-3xl font-extrabold text-stone-900">
+                            {t("ourServices")}
+                        </h2>
+                        <p className="text-sm text-stone-600 mt-1">
+                            {t("ourServicesSub")}
+                        </p>
+                    </div>
+                    <a
+                        href="#quick-book"
+                        className="text-sm font-bold text-orange-700 hover:text-orange-900 underline underline-offset-4"
+                    >
+                        Jump to Quick Booking Form →
+                    </a>
+                </div>
+
+                <SkeletonTheme baseColor="#fde68a" highlightColor="#FFFDF5">
+                    <div className="w-full grid grid-cols-1 min-[460px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pt-6">
                         {isLoading
-                            ? Array(6)
-                                  .fill()
-                                  .map((_, index) => (
-                                      <SkeletonService key={index} />
-                                  ))
-                            : servicesData.map((service) => (
-                                  <Services
-                                      key={service._id}
-                                      serviceImage={service.serviceImage}
-                                      serviceName={service.serviceName}
-                                      onServiceClick={handleServiceClick}
-                                  />
-                              ))}
+                            ? Array(7)
+                                  .fill(null)
+                                  .map((_, index) => <SkeletonService key={index} />)
+                            : displayServices.map((service) => {
+                                  const fallbackMeta = siteConfig.defaultServices.find(
+                                      (d) =>
+                                          d.serviceName.toLowerCase() ===
+                                          service.serviceName?.toLowerCase()
+                                  );
+                                  return (
+                                      <Services
+                                          key={service._id || service.serviceName}
+                                          serviceImage={
+                                              service.serviceImage ||
+                                              fallbackMeta?.serviceImage
+                                          }
+                                          serviceName={service.serviceName}
+                                          serviceNameHi={
+                                              service.serviceNameHi ||
+                                              fallbackMeta?.serviceNameHi
+                                          }
+                                          description={
+                                              service.description ||
+                                              fallbackMeta?.description
+                                          }
+                                          startingCharge={
+                                              service.startingCharge ??
+                                              fallbackMeta?.startingCharge ??
+                                              149
+                                          }
+                                          onBookClick={(name) => {
+                                              if (onQuickBookService) {
+                                                  onQuickBookService(name);
+                                              }
+                                              document
+                                                  .getElementById("quick-book")
+                                                  ?.scrollIntoView({ behavior: "smooth" });
+                                          }}
+                                          onViewDetailsClick={(name) =>
+                                              setSelectedService(name)
+                                          }
+                                      />
+                                  );
+                              })}
                     </div>
                 </SkeletonTheme>
-            </div>
+            </section>
+
             <PortalLayout
                 isOpen={!!selectedService}
                 onClose={() => setSelectedService(null)}

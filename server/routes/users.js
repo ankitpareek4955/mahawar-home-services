@@ -1,11 +1,17 @@
 import express from "express";
-import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-
 import User from "../models/User.js";
-import ServiceDetail from "../models/ServiceDetail.js";
+import { authenticateUser } from "../middleware/auth.js";
+import { isValidIndianPhone, normalizeIndianPhone } from "../config/siteConfig.js";
 
 const router = express.Router();
+
+const getCookieOptions = () => ({
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "None" : "Lax",
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+});
 
 const validateInput = (input) => {
     const { first_name, last_name, phone, email, password } = input;
@@ -15,8 +21,8 @@ const validateInput = (input) => {
     if (password.length < 6) {
         return "Password must be at least 6 characters long";
     }
-    if (!/^\d{10}$/.test(phone)) {
-        return "Phone number must be 10 digits long";
+    if (!isValidIndianPhone(phone)) {
+        return "Please enter a valid 10-digit Indian mobile number";
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return "Invalid email address";
@@ -24,10 +30,8 @@ const validateInput = (input) => {
     return null;
 };
 
-//Register
+// Register
 router.post("/register", async (req, res) => {
-    res.header("Access-Control-Allow-Credentials", true);
-
     const { first_name, last_name, phone, email, password } = req.body;
 
     const validationError = validateInput(req.body);
@@ -35,186 +39,150 @@ router.post("/register", async (req, res) => {
         return res.status(400).json({ msg: validationError });
     }
 
+    const normalizedPhone = normalizeIndianPhone(phone);
+    const normalizedEmail = String(email).trim().toLowerCase();
+
     try {
-        let user = await User.findOne({ $or: [{ phone }, { email }] });
-        if (user) {
-            return res.status(400).json({ msg: "User already exists." });
+        const existingUser = await User.findOne({
+            $or: [{ phone: normalizedPhone }, { email: normalizedEmail }],
+        });
+        if (existingUser) {
+            return res
+                .status(400)
+                .json({ msg: "An account with this phone or email already exists." });
         }
-        user = new User({
-            first_name,
-            last_name,
-            phone,
-            email,
+
+        // UserSchema pre('save') hook handles password hashing once
+        const user = new User({
+            first_name: first_name.trim(),
+            last_name: last_name.trim(),
+            phone: normalizedPhone,
+            email: normalizedEmail,
             password,
             role: "user",
         });
 
-        const salt = await bcrypt.genSalt(10);
-        user.password = await bcrypt.hash(password, salt);
-
         await user.save();
 
-        const payload = {
+        const payload = { user: { _id: user._id } };
+        const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: "7d" });
+
+        res.cookie("token", token, getCookieOptions()).json({
+            success: true,
+            token,
             user: {
                 _id: user._id,
+                first_name: user.first_name,
+                last_name: user.last_name,
+                email: user.email,
+                phone: user.phone,
+                role: user.role,
             },
-        };
-
-        jwt.sign(
-            payload,
-            process.env.JWT_SECRET,
-            { expiresIn: "1d" },
-            (err, token) => {
-                if (err) throw err;
-                res.cookie("token", token, {
-                    httpOnly: true,
-                    secure: process.env.NODE_ENV === "production",
-                    sameSite:
-                        process.env.NODE_ENV === "production" ? "None" : "Lax",
-                    maxAge: 24 * 60 * 60 * 1000, // 1 day
-                }).json({
-                    success: true,
-                    user: {
-                        _id: user._id,
-                        first_name: user.first_name,
-                        last_name: user.last_name,
-                        email: user.email,
-                        phone: user.phone,
-                        role: user.role,
-                    },
-                });
-            }
-        );
+        });
     } catch (err) {
-        console.log(err.message);
-        res.status(500).send("Server Error");
+        console.error("Register error:", err.message);
+        res.status(500).json({ msg: "Server Error" });
     }
 });
 
-//Login
+// Login
 router.post("/login", async (req, res) => {
-    res.header("Access-Control-Allow-Credentials", true);
-
     const { phone, email, password } = req.body;
+
+    if (!password) {
+        return res.status(400).json({ msg: "Password is required" });
+    }
 
     try {
         let user;
         if (email) {
-            user = await User.findOne({ email });
+            user = await User.findOne({ email: String(email).trim().toLowerCase() });
         } else if (phone) {
-            user = await User.findOne({ phone });
+            const normalizedPhone = normalizeIndianPhone(phone);
+            user = await User.findOne({
+                $or: [{ phone: normalizedPhone }, { phone: String(phone).trim() }],
+            });
         } else {
-            return res
-                .status(400)
-                .json({ msg: "Please provide email or phone number" });
+            return res.status(400).json({ msg: "Please provide email or phone number" });
         }
 
         if (!user) {
             return res.status(400).json({ msg: "Invalid Credentials" });
         }
 
-        const salt = await bcrypt.genSalt(10);
-        user.password = await bcrypt.hash(password, salt);
-
-        const isMatch = await bcrypt.compare(password, user.password);
+        const isMatch = await user.comparePassword(password);
         if (!isMatch) {
             return res.status(400).json({ msg: "Invalid Credentials" });
         }
 
-        const payload = {
+        const payload = { user: { _id: user._id } };
+        const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: "7d" });
+
+        res.cookie("token", token, getCookieOptions()).json({
+            success: true,
+            token,
             user: {
                 _id: user._id,
+                first_name: user.first_name,
+                last_name: user.last_name,
+                email: user.email,
+                phone: user.phone,
+                role: user.role,
             },
-        };
-
-        jwt.sign(
-            payload,
-            process.env.JWT_SECRET,
-            { expiresIn: "1d" },
-            (err, token) => {
-                if (err) throw err;
-                res.cookie("token", token, {
-                    httpOnly: true,
-                    secure: process.env.NODE_ENV === "production",
-                    sameSite:
-                        process.env.NODE_ENV === "production" ? "None" : "Lax",
-                    maxAge: 24 * 60 * 60 * 1000, // 1 day
-                }).json({
-                    success: true,
-                    user: {
-                        _id: user._id,
-                        first_name: user.first_name,
-                        last_name: user.last_name,
-                        email: user.email,
-                        phone: user.phone,
-                    },
-                });
-            }
-        );
+        });
     } catch (err) {
-        console.log(err.message);
-        res.status(500).send("Server Error");
+        console.error("Login error:", err.message);
+        res.status(500).json({ msg: "Server Error" });
     }
 });
 
-//Logout
+// Logout
 router.post("/logout", (req, res) => {
-    res.header("Access-Control-Allow-Credentials", true);
     res.clearCookie("token", {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: process.env.NODE_ENV === "production" ? "None" : "Lax",
-        path: "/", // Clear from the entire domain
+        path: "/",
     });
     res.json({ success: true });
 });
 
+// Get current authenticated user
 router.get("/user", async (req, res) => {
-    res.header("Access-Control-Allow-Credentials", true);
-
     try {
-        const token = req.cookies.token;
-        if (!token)
+        const authHeader = req.headers?.authorization;
+        const token =
+            req.cookies?.token ||
+            (authHeader && authHeader.startsWith("Bearer ")
+                ? authHeader.slice(7).trim()
+                : null);
+
+        if (!token) {
             return res.status(401).json({
                 msg: "No token, authorization denied",
                 isAuthenticated: false,
             });
+        }
 
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        const user = await User.findById(decoded.user._id).select("-password");
+        const userId = decoded?.user?._id || decoded?.userId || decoded?.id;
+        const user = await User.findById(userId).select("-password");
 
         if (!user) {
-            return res
-                .status(404)
-                .json({ msg: "User not found", isAuthenticated: false });
+            return res.status(404).json({ msg: "User not found", isAuthenticated: false });
         }
 
         res.json({ isAuthenticated: true, user });
     } catch (err) {
-        console.log(err.message);
-        res.status(500).send("Server Error");
+        return res.status(401).json({
+            msg: "Token is invalid or expired",
+            isAuthenticated: false,
+        });
     }
 });
 
-const auth = async (req, res, next) => {
-    try {
-        const token = req.cookies.token;
-        if (!token) {
-            return res
-                .status(401)
-                .json({ msg: "No token, authorization denied" });
-        }
-
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        req.user = decoded.user;
-        next();
-    } catch (err) {
-        res.status(401).json({ msg: "Token is not valid" });
-    }
-};
-
 // Update user's cart
-router.put("/cart", auth, async (req, res) => {
+router.put("/cart", authenticateUser, async (req, res) => {
     try {
         const user = await User.findById(req.user._id);
         if (!user) return res.status(404).json({ msg: "User not found" });
@@ -224,20 +192,17 @@ router.put("/cart", auth, async (req, res) => {
             return res.status(400).json({ msg: "Invalid cart data format" });
         }
 
-        // Replace the entire cart instead of updating individual items
         user.cart = cartItems.map((item) => ({
             service: item.service,
-            quantity: parseInt(item.quantity, 10),
+            quantity: parseInt(item.quantity, 10) || 1,
             title: item.title || "",
             OurPrice: parseFloat(item.OurPrice || 0),
-            total: parseFloat(item.OurPrice || 0) * parseInt(item.quantity, 10),
+            total: parseFloat(item.OurPrice || 0) * (parseInt(item.quantity, 10) || 1),
             category: item.category || "",
             type: item.type || "",
             time: item.time || "",
             MRP: parseFloat(item.MRP || 0),
-            description: Array.isArray(item.description)
-                ? item.description
-                : [],
+            description: Array.isArray(item.description) ? item.description : [],
             image: item.image || "",
         }));
 
@@ -249,8 +214,8 @@ router.put("/cart", auth, async (req, res) => {
     }
 });
 
-// Add a new route to get cart
-router.get("/cart", auth, async (req, res) => {
+// Get user cart
+router.get("/cart", authenticateUser, async (req, res) => {
     try {
         const user = await User.findById(req.user._id);
         if (!user) return res.status(404).json({ msg: "User not found" });
@@ -263,7 +228,7 @@ router.get("/cart", auth, async (req, res) => {
 });
 
 // Clear user's cart
-router.delete("/cart", auth, async (req, res) => {
+router.delete("/cart", authenticateUser, async (req, res) => {
     try {
         const user = await User.findById(req.user._id);
         if (!user) {

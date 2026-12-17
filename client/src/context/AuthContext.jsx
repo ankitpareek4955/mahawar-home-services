@@ -1,9 +1,8 @@
 import { createContext, useContext, useState, useEffect } from "react";
-import { getUserDetails, logout as logoutAPI } from "../utils/api";
+import { getUserDetails, logout as logoutAPI, TOKEN_STORAGE_KEY } from "../utils/api";
 import { CART_STORAGE_KEY } from "./CartContext";
 
 const AuthContext = createContext();
-const TOKEN_KEY = "userToken";
 
 export const useAuth = () => {
     const context = useContext(AuthContext);
@@ -18,22 +17,25 @@ export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
 
-    // Check authentication status on mount and token changes
     useEffect(() => {
         const checkAuth = async () => {
             try {
                 setLoading(true);
+                const hasToken = Boolean(localStorage.getItem(TOKEN_STORAGE_KEY));
                 const userData = await getUserDetails();
 
-                if (userData.isAuthenticated && userData.user) {
+                if (userData?.isAuthenticated && userData?.user) {
                     setIsAuthenticated(true);
                     setUser(userData.user);
                 } else {
-                    handleLogout();
+                    if (hasToken) localStorage.removeItem(TOKEN_STORAGE_KEY);
+                    setIsAuthenticated(false);
+                    setUser(null);
                 }
-            } catch (error) {
-                console.error("Auth check failed:", error);
-                handleLogout();
+            } catch {
+                // Guest mode is normal — no console spam
+                setIsAuthenticated(false);
+                setUser(null);
             } finally {
                 setLoading(false);
             }
@@ -49,17 +51,10 @@ export const AuthProvider = ({ children }) => {
 
     const handleLogout = async () => {
         try {
-            // Preserve cart in local storage before logout
             const cartData = localStorage.getItem(CART_STORAGE_KEY);
-
-            // Call logout API
             await logoutAPI();
-
-            // Clear auth state
             setIsAuthenticated(false);
             setUser(null);
-
-            // Restore cart data after logout
             if (cartData) {
                 localStorage.setItem(CART_STORAGE_KEY, cartData);
             }
@@ -68,10 +63,7 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
-    // Add isAdmin helper function
-    const isAdmin = () => {
-        return user?.role === "admin";
-    };
+    const isAdmin = () => user?.role === "admin";
 
     return (
         <AuthContext.Provider
@@ -81,7 +73,7 @@ export const AuthProvider = ({ children }) => {
                 loading,
                 login,
                 logout: handleLogout,
-                isAdmin, // Add isAdmin to the context
+                isAdmin,
             }}
         >
             {!loading && children}

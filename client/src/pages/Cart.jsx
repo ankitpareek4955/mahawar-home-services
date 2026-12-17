@@ -1,339 +1,553 @@
-import { useContext } from "react";
-import { CartContext } from "../context/CartContext";
-import { cart } from "../assets";
+import { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { ImageOff, MapPin, PackageOpen, CheckCircle2, Phone } from "lucide-react";
+import { CartContext } from "../context/CartContext";
+import { useAuth } from "../context/AuthContext";
+import { cart } from "../assets";
 import {
-    clearUserCart,
+    BACKEND_BASE_URL,
+    createQuickBooking,
     createRazorpayOrder,
+    getBookingConfig,
     verifyRazorpayPayment,
 } from "../utils/api";
-import { useAuth } from "../context/AuthContext";
-import PortalContext from "../context/PortalContext";
-import { ImageOff, PackageOpen } from "lucide-react";
+import siteConfig, {
+    isValidIndianPhone,
+    isValidKotaPincode,
+    isWithinKotaBounds,
+    normalizeIndianPhone,
+} from "../config/siteConfig";
+import KotaMapPicker from "../components/KotaMapPicker";
+import BookingConfirmationCard from "../components/BookingConfirmationCard";
 
 export default function Cart() {
-    const { user, isAuthenticated } = useAuth();
+    const { user } = useAuth();
     const navigate = useNavigate();
-
-    const { openLogin } = useContext(PortalContext);
-
-    const navigateToHome = () => {
-        navigate("/");
-    };
 
     const {
         cartServices,
         addToCart,
         removeFromCart,
-        getCartTax,
+        clearCart,
         getCartSubTotal,
         getCartTotal,
     } = useContext(CartContext);
 
-    // Sort and group cart services by category
+    const [razorpayConfig, setRazorpayConfig] = useState({
+        razorpayEnabled: false,
+        razorpayKeyId: null,
+    });
+    const [paymentMode, setPaymentMode] = useState("PAY_AFTER_SERVICE");
+    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState("");
+    const [confirmedBooking, setConfirmedBooking] = useState(null);
+
+    const [form, setForm] = useState({
+        customerName: "",
+        customerPhone: "",
+        locality: "",
+        address: "",
+        landmark: "",
+        pincode: "",
+        preferredDate: new Date().toISOString().split("T")[0],
+        timeSlot: siteConfig.timeSlots[0].value,
+    });
+    const [coordinates, setCoordinates] = useState(siteConfig.mapCenter);
+
+    useEffect(() => {
+        getBookingConfig().then(setRazorpayConfig);
+        try {
+            const saved = JSON.parse(localStorage.getItem("mhs_selected_location") || "null");
+            if (saved?.locality) {
+                setForm((prev) => ({
+                    ...prev,
+                    locality: prev.locality || saved.locality,
+                    pincode: prev.pincode || saved.pincode || "",
+                }));
+                if (saved.lat && saved.lng) {
+                    setCoordinates({ lat: saved.lat, lng: saved.lng });
+                }
+            }
+        } catch {
+            // ignore
+        }
+    }, []);
+
+    useEffect(() => {
+        if (user) {
+            setForm((prev) => ({
+                ...prev,
+                customerName:
+                    prev.customerName ||
+                    `${user.first_name || ""} ${user.last_name || ""}`.trim(),
+                customerPhone: prev.customerPhone || user.phone || "",
+            }));
+        }
+    }, [user]);
+
     const sortedCartServices = [...cartServices].sort((a, b) =>
-        a.category.localeCompare(b.category)
+        (a.category || "").localeCompare(b.category || "")
     );
 
-    if (sortedCartServices.length === 0) {
+    if (confirmedBooking) {
         return (
-            <>
-                <div className="h-[75vh] flex flex-col items-center justify-center py-8">
-                    <img src={cart} alt="Empty Cart" className="h-14 mb-4" />
-                    <h1 className="text-3xl font-bold uppercase tracking-wider mb-4">
-                        Your Cart is Empty
-                    </h1>
-                    <p className="text-lg text-gray-600">
-                        Looks like you haven&apos;t added anything to your cart
-                        yet.
-                    </p>
-                    <button
-                        onClick={() => navigateToHome()}
-                        className="mt-6 px-6 py-3 bg-yellow-300 border border-dashed border-black text-sm font-semibold shadow-inner uppercase tracking-wider rounded-md hover:bg-blue-400 hover:text-white transition-colors duration-300"
-                    >
-                        Start Booking Services
-                    </button>
-                </div>
-            </>
+            <div className="py-6">
+                <BookingConfirmationCard
+                    booking={confirmedBooking}
+                    onBookAnother={() => {
+                        setConfirmedBooking(null);
+                        navigate("/");
+                    }}
+                />
+            </div>
         );
     }
 
-    const handlePaymentWrap = (e) => {
+    if (sortedCartServices.length === 0) {
+        return (
+            <div className="min-h-[65vh] flex flex-col items-center justify-center py-8 text-center px-4">
+                <img src={cart} alt="Empty Cart" className="h-14 mb-4" />
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900 mb-2">
+                    Your Service Cart is Empty
+                </h1>
+                <p className="text-sm sm:text-base text-stone-600 max-w-md">
+                    Browse our Kota home services or use Quick Booking to schedule a visit right away.
+                </p>
+                <div className="flex flex-wrap gap-3 mt-6 justify-center">
+                    <button
+                        onClick={() => navigate("/")}
+                        className="px-6 py-3 bg-orange-600 hover:bg-orange-700 text-white text-sm font-bold rounded-xl shadow transition"
+                    >
+                        Explore Kota Services
+                    </button>
+                    <a
+                        href={siteConfig.telLink}
+                        className="inline-flex items-center gap-2 px-5 py-3 border-2 border-stone-900 rounded-xl text-sm font-bold hover:bg-stone-900 hover:text-white transition"
+                    >
+                        <Phone size={16} />
+                        Call {siteConfig.displayPhone}
+                    </a>
+                </div>
+            </div>
+        );
+    }
+
+    const handleLocalityChange = (localityName) => {
+        const matched = siteConfig.localities.find((l) => l.name === localityName);
+        setForm((prev) => ({
+            ...prev,
+            locality: localityName,
+            pincode: matched?.pincode || prev.pincode,
+        }));
+        if (matched) {
+            setCoordinates({ lat: matched.lat, lng: matched.lng });
+        }
+        setError("");
+    };
+
+    const handleCheckout = async (e) => {
         e.preventDefault();
-        if (!isAuthenticated) {
-            openLogin();
+        setError("");
+
+        if (!form.locality) {
+            setError(siteConfig.outOfAreaMessage);
             return;
-        } else {
-            handlePayment();
         }
-    };
+        if (!form.address || form.address.trim().length < 5) {
+            setError("Please enter your full address (house/hostel/flat/floor number).");
+            return;
+        }
+        if (!isValidKotaPincode(form.pincode)) {
+            setError(siteConfig.outOfAreaMessage);
+            return;
+        }
+        if (!isWithinKotaBounds(coordinates.lat, coordinates.lng)) {
+            setError(siteConfig.outOfAreaMessage);
+            return;
+        }
+        if (!form.customerName || form.customerName.trim().length < 2) {
+            setError("Please enter your full name.");
+            return;
+        }
+        if (!isValidIndianPhone(form.customerPhone)) {
+            setError("Please enter a valid 10-digit Indian mobile number.");
+            return;
+        }
 
-    const handlePayment = async () => {
+        const cleanPhone = normalizeIndianPhone(form.customerPhone);
+        const total = parseFloat(getCartTotal());
+        const subtotal = parseFloat(getCartSubTotal());
+
+        const itemsPayload = sortedCartServices.map((service) => ({
+            serviceId: service._id,
+            image: service.image || "",
+            title: service.title,
+            quantity: service.quantity,
+            price: Number(service.OurPrice),
+            total: Number(service.OurPrice) * service.quantity,
+        }));
+
+        const bookingPayload = {
+            serviceCategory: sortedCartServices[0]?.category || "Home Service",
+            preferredDate: form.preferredDate,
+            timeSlot: form.timeSlot,
+            city: siteConfig.city,
+            state: siteConfig.state,
+            locality: form.locality,
+            address: form.address.trim(),
+            landmark: form.landmark.trim(),
+            pincode: form.pincode.trim(),
+            coordinates,
+            customerName: form.customerName.trim(),
+            customerPhone: cleanPhone,
+            customerEmail: user?.email || "",
+            items: itemsPayload,
+        };
+
         try {
-            // Calculate cart totals
-            const subtotal = getCartSubTotal();
-            const tax = getCartTax();
-            const total = getCartTotal();
+            setSubmitting(true);
 
-            // Create order
-            const orderData = {
-                _id: user._id,
-                amount: parseFloat((total * 100).toFixed(2)),
-                currency: "INR",
-                receipt: `receipt_${Date.now()}`,
-                items: sortedCartServices.map((service) => ({
-                    serviceId: service._id,
-                    image: service.image,
-                    title: service.title,
-                    quantity: service.quantity,
-                    price: service.OurPrice,
-                    total: service.OurPrice * service.quantity,
-                })),
-                summary: {
-                    subtotal,
-                    tax,
-                    total,
-                    itemCount: sortedCartServices.length,
-                },
-                customerDetails: {
-                    name: user.first_name,
-                    email: user.email,
-                    phone: user.phone,
-                },
-            };
+            if (
+                paymentMode === "RAZORPAY" &&
+                razorpayConfig.razorpayEnabled &&
+                window.Razorpay
+            ) {
+                const order = await createRazorpayOrder({
+                    amount: Math.round(total * 100),
+                    currency: "INR",
+                    receipt: `receipt_${Date.now()}`,
+                    bookingDetails: bookingPayload,
+                });
 
-            const order = await createRazorpayOrder(orderData);
-
-            // Initialize Razorpay
-            const options = {
-                key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-                amount: orderData.amount,
-                currency: orderData.currency,
-                name: "GENIE",
-                description: `Order Total: ₹${total} (Incl. GST)`,
-                image: "https://raw.githubusercontent.com/AgarwalYash14/Genie/main/client/public/logo.png",
-                order_id: order.id,
-                handler: async function (response) {
-                    try {
-                        const verificationData = {
-                            userId: user._id,
-                            razorpay_order_id: order.id, // Use the order ID from the created order
-                            razorpay_payment_id: response.razorpay_payment_id,
-                            razorpay_signature: response.razorpay_signature,
-                            orderDetails: orderData,
-                        };
-
-                        const verification = await verifyRazorpayPayment(
-                            verificationData
-                        );
-
-                        if (verification.success) {
-                            sortedCartServices.forEach((service) => {
-                                removeFromCart(service);
+                const options = {
+                    key: razorpayConfig.razorpayKeyId,
+                    amount: Math.round(total * 100),
+                    currency: "INR",
+                    name: siteConfig.brandName,
+                    description: `Kota Service Booking: ₹${total}`,
+                    order_id: order.id,
+                    handler: async (response) => {
+                        try {
+                            const verification = await verifyRazorpayPayment({
+                                razorpay_order_id: order.id,
+                                razorpay_payment_id: response.razorpay_payment_id,
+                                razorpay_signature: response.razorpay_signature,
+                                orderDetails: {
+                                    ...bookingPayload,
+                                    _id: user?._id,
+                                    items: itemsPayload,
+                                    summary: {
+                                        subtotal,
+                                        tax: 0,
+                                        total,
+                                        itemCount: sortedCartServices.length,
+                                    },
+                                    customerDetails: {
+                                        name: bookingPayload.customerName,
+                                        email: bookingPayload.customerEmail,
+                                        phone: cleanPhone,
+                                    },
+                                },
                             });
-                            await clearUserCart();
-                            navigate("/bookings");
-                        } else {
-                            throw new Error(
-                                verification.message ||
-                                    "Payment verification failed"
-                            );
-                        }
-                    } catch (error) {
-                        console.error("Payment verification failed:", error);
-                        alert(
-                            "Payment verification failed. Please contact support."
-                        );
-                    }
-                },
-                prefill: {
-                    name: user.name || "",
-                    email: user.email || "",
-                    contact: user.phone || "",
-                },
-                theme: {
-                    color: "#FFFFEE",
-                },
-            };
 
-            const razorpayInstance = new window.Razorpay(options);
-            razorpayInstance.open();
-        } catch (error) {
-            console.error("Payment initialization failed:", error);
-            alert("Unable to initialize payment. Please try again later.");
+                            if (verification.success && verification.booking) {
+                                await clearCart();
+                                setConfirmedBooking(verification.booking);
+                            } else {
+                                setError("Payment verification failed. Please contact support.");
+                            }
+                        } catch (err) {
+                            setError(err.message || "Payment verification failed.");
+                        } finally {
+                            setSubmitting(false);
+                        }
+                    },
+                    prefill: {
+                        name: bookingPayload.customerName,
+                        email: bookingPayload.customerEmail,
+                        contact: cleanPhone,
+                    },
+                    theme: { color: "#ea580c" },
+                };
+
+                const razorpayInstance = new window.Razorpay(options);
+                razorpayInstance.open();
+                return;
+            }
+
+            // Default: Pay After Service
+            const res = await createQuickBooking(bookingPayload);
+            if (res?.booking) {
+                await clearCart();
+                setConfirmedBooking(res.booking);
+            }
+        } catch (err) {
+            setError(err?.message || "Unable to complete booking. Please try again.");
+        } finally {
+            setSubmitting(false);
         }
     };
+
+    const categories = Array.from(new Set(sortedCartServices.map((s) => s.category || "Services")));
 
     return (
-        <div className="h-[79.6vh] flex gap-6 pb-8">
-            <div className="w-3/4 h-full flex flex-col pr-6 border-r border-black">
-                <h1 className="text-4xl font-bold uppercase tracking-wider pb-6 font-[NeuwMachina]">
-                    Cart
-                </h1>
-                <div className="w-full grid grid-cols-6 gap-8 text-gray-600 text-sm tracking-wider uppercase py-2 pr-8">
-                    <h1>Service</h1>
-                    <h1 className="col-span-3">Description</h1>
-                    <h1>Price</h1>
-                    <h1>Quantity</h1>
-                </div>
-                <hr className="mt-1 mb-6 border-t border-gray-600" />
-                <div className="flex-grow overflow-auto">
-                    {Array.from(
-                        new Set(sortedCartServices.map((s) => s.category))
-                    ).map((category, id) => (
-                        <div key={category} className="mr-6">
-                            <div className="flex items-center pb-4 gap-2">
-                                <PackageOpen size={17} color="#16a34a " />
-                                <h1 className="text-green-600 text-sm font-extrabold uppercase tracking-wide">
+        <div className="py-4 space-y-6">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900">
+                Your Service Cart & Checkout
+            </h1>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {/* Left: Cart Items */}
+                <div className="lg:col-span-7 bg-white border-2 border-stone-900 rounded-2xl p-4 sm:p-6 space-y-5">
+                    {categories.map((category) => (
+                        <div key={category} className="space-y-3">
+                            <div className="flex items-center gap-2 border-b border-stone-200 pb-2">
+                                <PackageOpen size={17} className="text-emerald-600" />
+                                <h2 className="text-emerald-700 text-xs sm:text-sm font-extrabold uppercase tracking-wide">
                                     {category}
-                                </h1>
+                                </h2>
                             </div>
+
                             {sortedCartServices
-                                .filter(
-                                    (service) => service.category === category
-                                )
-                                .map((service, id) => (
-                                    <div key={id}>
-                                        <div className="flex justify-between gap-4">
-                                            <div className="w-full grid grid-cols-6 gap-8">
-                                                {service.image ? (
-                                                    <img
-                                                        src={`${
-                                                            import.meta.env
-                                                                .VITE_BACKEND_URL
-                                                        }/${service.image}`}
-                                                        alt={service.title}
-                                                        className="w-36 h-20 object-cover text-xs border border-black bg-gray-100 rounded"
-                                                    />
-                                                ) : (
-                                                    <div className="w-36 h-20 flex flex-col gap-1 items-center justify-center border border-black bg-gray-100 rounded">
-                                                        <ImageOff
-                                                            size={16}
-                                                            color="#525252"
-                                                        />
-                                                        <h1 className="text-xs text-neutral-600">Image unavailable</h1>
-                                                    </div>
-                                                )}
-                                                <p className="h-full flex items-center col-span-3">
+                                .filter((s) => (s.category || "Services") === category)
+                                .map((service) => (
+                                    <div
+                                        key={service._id}
+                                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 border-b border-dashed border-stone-300 last:border-0"
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            {service.image ? (
+                                                <img
+                                                    src={`${BACKEND_BASE_URL}/${service.image}`}
+                                                    alt={service.title}
+                                                    className="w-16 h-14 object-cover rounded-lg border border-stone-300 bg-stone-100 shrink-0"
+                                                />
+                                            ) : (
+                                                <div className="w-16 h-14 flex items-center justify-center border border-stone-300 bg-stone-100 rounded-lg shrink-0">
+                                                    <ImageOff size={16} className="text-stone-400" />
+                                                </div>
+                                            )}
+                                            <div>
+                                                <p className="font-bold text-sm sm:text-base text-stone-900">
                                                     {service.title}
                                                 </p>
-                                                <p className="h-full flex items-center">
+                                                <p className="text-sm font-semibold text-orange-700">
                                                     ₹{service.OurPrice}
                                                 </p>
-                                                <div className="h-full flex items-center">
-                                                    <div className="w-20 h-7 flex items-center justify-center text-sm border border-black rounded overflow-hidden">
-                                                        <button
-                                                            onClick={() =>
-                                                                removeFromCart(
-                                                                    service
-                                                                )
-                                                            }
-                                                            className="w-full h-full bg-yellow-300 text-black border-r border-black pt-1 pb-1.5 leading-[1] hover:bg-amber-300 transition-colors duration-300"
-                                                        >
-                                                            -
-                                                        </button>
-                                                        <span className="bg-[#FFFFEE] w-20 h-full leading-[1.625rem] text-center">
-                                                            {
-                                                                cartServices.find(
-                                                                    (
-                                                                        cartService
-                                                                    ) =>
-                                                                        cartService._id ===
-                                                                        service._id
-                                                                ).quantity
-                                                            }
-                                                        </span>
-                                                        <button
-                                                            onClick={() =>
-                                                                addToCart(
-                                                                    service
-                                                                )
-                                                            }
-                                                            className="w-full h-full bg-yellow-300 text-black border-l border-black pt-1 pb-1.5 leading-[1] hover:bg-amber-300 transition-colors duration-300"
-                                                        >
-                                                            +
-                                                        </button>
-                                                    </div>
-                                                </div>
                                             </div>
                                         </div>
-                                        {id < sortedCartServices.length - 1 && (
-                                            <hr className="border-t border-dashed border-black my-4" />
-                                        )}
+
+                                        <div className="flex items-center justify-between sm:justify-end gap-4">
+                                            <div className="w-24 h-9 flex items-center border-2 border-stone-900 rounded-lg overflow-hidden text-sm font-bold">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removeFromCart(service)}
+                                                    className="w-8 h-full bg-amber-200 hover:bg-amber-300 border-r border-stone-900"
+                                                >
+                                                    -
+                                                </button>
+                                                <span className="flex-1 text-center bg-white">
+                                                    {service.quantity}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => addToCart(service)}
+                                                    className="w-8 h-full bg-amber-200 hover:bg-amber-300 border-l border-stone-900"
+                                                >
+                                                    +
+                                                </button>
+                                            </div>
+                                            <p className="font-bold text-sm min-w-[60px] text-right">
+                                                ₹{Number(service.OurPrice) * service.quantity}
+                                            </p>
+                                        </div>
                                     </div>
                                 ))}
                         </div>
                     ))}
-                </div>
-            </div>
-            <div className="h-full w-1/4 bg-yellow-200 flex flex-col justify-between rounded-md overflow-hidden">
-                <h1 className="text-2xl font-bold uppercase tracking-wider p-5 pb-0">
-                    Order Summary
-                </h1>
-                <div className="h-full flex flex-col justify-between p-5 overflow-auto">
-                    <div className="pr-4 mb-5 overflow-auto">
-                        {cartServices.map((service, id) => (
-                            <div key={id}>
-                                <p className="h-full flex items-center col-span-3 text-neutral-800">
-                                    {service.title}
-                                </p>
-                                <div className="flex justify-between text-neutral-600 text-sm tracking-wider">
-                                    <div className="flex items-center">
-                                        <p>₹{service.OurPrice}</p>
-                                        <span className="px-2">X</span>
-                                        <p>
-                                            {
-                                                cartServices.find(
-                                                    (cartService) =>
-                                                        cartService._id ===
-                                                        service._id
-                                                ).quantity
-                                            }
-                                        </p>
-                                    </div>
-                                    <div>
-                                        <p>
-                                            ₹
-                                            {service.OurPrice *
-                                                service.quantity}
-                                        </p>
-                                    </div>
-                                </div>
-                                {id < cartServices.length - 1 && (
-                                    <hr className="border-t border-dashed border-black my-3" />
-                                )}
-                            </div>
-                        ))}
-                    </div>
-                    <div>
-                        <div className="py-2 border-y border-black">
-                            <div className="flex items-center justify-between">
-                                <h1 className="text-sm font-bold uppercase tracking-wider">
-                                    Subtotal
-                                </h1>
-                                <p>₹{getCartSubTotal()}</p>
-                            </div>
-                            <div className="flex items-center justify-between">
-                                <h1 className="text-sm font-bold uppercase tracking-wider">
-                                    Tax
-                                </h1>
-                                <p>₹{getCartTax()}</p>
-                            </div>
-                        </div>
-                        <div className="flex items-center justify-between pt-3">
-                            <h1 className="text-sm font-bold uppercase tracking-wider">
-                                Total
-                            </h1>
-                            <p>₹{getCartTotal()}</p>
-                        </div>
+
+                    <div className="bg-amber-50 border border-amber-300 rounded-xl p-4 flex items-center justify-between">
+                        <span className="font-bold text-stone-800">Estimated Total</span>
+                        <span className="text-xl font-extrabold text-stone-900">
+                            ₹{getCartTotal()}
+                        </span>
                     </div>
                 </div>
-                <button
-                    onClick={(e) => handlePaymentWrap(e)}
-                    className="w-full tracking-wider bg-blue-800 text-white p-6 hover:bg-blue-900 transition-colors duration-300"
+
+                {/* Right: Kota Checkout Form */}
+                <form
+                    onSubmit={handleCheckout}
+                    className="lg:col-span-5 bg-white border-2 border-stone-900 rounded-2xl p-4 sm:p-6 space-y-4"
                 >
-                    CHECK OUT
-                </button>
+                    <h2 className="text-lg font-extrabold text-stone-900 flex items-center gap-2">
+                        <MapPin size={18} className="text-orange-600" />
+                        Kota Service Address & Booking
+                    </h2>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input
+                            type="text"
+                            placeholder="Your Full Name *"
+                            value={form.customerName}
+                            onChange={(e) =>
+                                setForm((p) => ({ ...p, customerName: e.target.value }))
+                            }
+                            className="h-11 px-3 rounded-xl border border-stone-300 text-sm outline-none focus:border-orange-500"
+                            required
+                        />
+                        <input
+                            type="tel"
+                            inputMode="numeric"
+                            placeholder="10-digit Mobile (+91) *"
+                            value={form.customerPhone}
+                            onChange={(e) =>
+                                setForm((p) => ({ ...p, customerPhone: e.target.value }))
+                            }
+                            className="h-11 px-3 rounded-xl border border-stone-300 text-sm outline-none focus:border-orange-500"
+                            required
+                        />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <select
+                            value={form.locality}
+                            onChange={(e) => handleLocalityChange(e.target.value)}
+                            className="h-11 px-3 rounded-xl border border-stone-300 bg-stone-50 text-sm font-medium outline-none focus:border-orange-500"
+                            required
+                        >
+                            <option value="">Select Kota Locality *</option>
+                            {siteConfig.localities.map((loc) => (
+                                <option key={loc.name} value={loc.name}>
+                                    {loc.name} ({loc.pincode})
+                                </option>
+                            ))}
+                        </select>
+                        <input
+                            type="text"
+                            maxLength={6}
+                            inputMode="numeric"
+                            placeholder="Kota Pincode (324xxx) *"
+                            value={form.pincode}
+                            onChange={(e) =>
+                                setForm((p) => ({
+                                    ...p,
+                                    pincode: e.target.value.replace(/\D/g, "").slice(0, 6),
+                                }))
+                            }
+                            className="h-11 px-3 rounded-xl border border-stone-300 text-sm outline-none focus:border-orange-500"
+                            required
+                        />
+                    </div>
+
+                    <input
+                        type="text"
+                        placeholder="House / Hostel / PG / Floor Address *"
+                        value={form.address}
+                        onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))}
+                        className="w-full h-11 px-3 rounded-xl border border-stone-300 text-sm outline-none focus:border-orange-500"
+                        required
+                    />
+
+                    <input
+                        type="text"
+                        placeholder="Landmark (Optional)"
+                        value={form.landmark}
+                        onChange={(e) => setForm((p) => ({ ...p, landmark: e.target.value }))}
+                        className="w-full h-11 px-3 rounded-xl border border-stone-300 text-sm outline-none focus:border-orange-500"
+                    />
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input
+                            type="date"
+                            min={new Date().toISOString().split("T")[0]}
+                            value={form.preferredDate}
+                            onChange={(e) =>
+                                setForm((p) => ({ ...p, preferredDate: e.target.value }))
+                            }
+                            className="h-11 px-3 rounded-xl border border-stone-300 text-sm outline-none focus:border-orange-500"
+                            required
+                        />
+                        <select
+                            value={form.timeSlot}
+                            onChange={(e) => setForm((p) => ({ ...p, timeSlot: e.target.value }))}
+                            className="h-11 px-3 rounded-xl border border-stone-300 bg-stone-50 text-sm outline-none focus:border-orange-500"
+                        >
+                            {siteConfig.timeSlots.map((slot) => (
+                                <option key={slot.value} value={slot.value}>
+                                    {slot.labelEn}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <KotaMapPicker
+                        coordinates={coordinates}
+                        onCoordinatesChange={setCoordinates}
+                        localityName={form.locality}
+                        heightClass="h-48"
+                    />
+
+                    {/* Payment Option */}
+                    <div className="space-y-2 pt-1">
+                        <button
+                            type="button"
+                            onClick={() => setPaymentMode("PAY_AFTER_SERVICE")}
+                            className={`w-full flex items-center justify-between p-3 rounded-xl border-2 text-left text-sm ${
+                                paymentMode === "PAY_AFTER_SERVICE"
+                                    ? "border-emerald-600 bg-emerald-50 font-bold"
+                                    : "border-stone-200"
+                            }`}
+                        >
+                            <span>Pay After Service (Cash / UPI on Visit)</span>
+                            <CheckCircle2
+                                size={18}
+                                className={
+                                    paymentMode === "PAY_AFTER_SERVICE"
+                                        ? "text-emerald-600"
+                                        : "text-stone-300"
+                                }
+                            />
+                        </button>
+
+                        {razorpayConfig.razorpayEnabled && (
+                            <button
+                                type="button"
+                                onClick={() => setPaymentMode("RAZORPAY")}
+                                className={`w-full flex items-center justify-between p-3 rounded-xl border-2 text-left text-sm ${
+                                    paymentMode === "RAZORPAY"
+                                        ? "border-orange-600 bg-orange-50 font-bold"
+                                        : "border-stone-200"
+                                }`}
+                            >
+                                <span>Pay Online via Razorpay</span>
+                                <CheckCircle2
+                                    size={18}
+                                    className={
+                                        paymentMode === "RAZORPAY"
+                                            ? "text-orange-600"
+                                            : "text-stone-300"
+                                    }
+                                />
+                            </button>
+                        )}
+                    </div>
+
+                    {error && (
+                        <div className="p-3 rounded-xl bg-red-50 border border-red-300 text-red-800 text-xs sm:text-sm font-medium">
+                            {error}
+                        </div>
+                    )}
+
+                    <button
+                        type="submit"
+                        disabled={submitting}
+                        className="w-full h-12 rounded-xl bg-stone-900 hover:bg-orange-600 text-white font-bold text-base shadow transition disabled:opacity-60"
+                    >
+                        {submitting
+                            ? "Confirming Booking..."
+                            : `Confirm Booking (₹${getCartTotal()})`}
+                    </button>
+                </form>
             </div>
         </div>
     );

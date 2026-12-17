@@ -1,11 +1,20 @@
-// middleware/auth.js
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 
+function extractToken(req) {
+    if (req.cookies?.token) {
+        return req.cookies.token;
+    }
+    const authHeader = req.headers?.authorization;
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+        return authHeader.slice(7).trim();
+    }
+    return null;
+}
+
 export const authenticateUser = async (req, res, next) => {
     try {
-        // Get token from cookie
-        const token = req.cookies.token;
+        const token = extractToken(req);
 
         if (!token) {
             return res.status(401).json({
@@ -15,13 +24,9 @@ export const authenticateUser = async (req, res, next) => {
         }
 
         try {
-            // Verify token
             const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-            // Get user from database (excluding password)
-            const user = await User.findById(decoded.user._id).select(
-                "-password"
-            );
+            const userId = decoded?.user?._id || decoded?.userId || decoded?.id;
+            const user = await User.findById(userId).select("-password");
 
             if (!user) {
                 return res.status(404).json({
@@ -30,13 +35,12 @@ export const authenticateUser = async (req, res, next) => {
                 });
             }
 
-            // Add user to request object
             req.user = user;
             next();
         } catch (err) {
             return res.status(401).json({
                 success: false,
-                message: "Invalid token.",
+                message: "Invalid or expired token.",
             });
         }
     } catch (error) {
@@ -48,77 +52,34 @@ export const authenticateUser = async (req, res, next) => {
     }
 };
 
-// Optional: Middleware to check if user is admin
-export const authenticateAdmin = async (req, res, next) => {
+// Attaches req.user when a valid token is present, without blocking guests
+export const optionalAuthenticateUser = async (req, res, next) => {
     try {
-        // First run the regular authentication
-        await authenticateUser(req, res, async () => {
-            // Check if user has admin role
-            if (req.user && req.user.role === "admin") {
-                next();
-            } else {
-                return res.status(403).json({
-                    success: false,
-                    message: "Access denied. Admin privileges required.",
-                });
-            }
-        });
-    } catch (error) {
-        console.error("Admin auth middleware error:", error);
-        return res.status(500).json({
-            success: false,
-            message: "Internal server error.",
-        });
-    }
-};
-
-// Optional: Middleware to verify user owns the resource
-export const verifyResourceOwnership = (resourceField) => {
-    return async (req, res, next) => {
-        try {
-            // First authenticate the user
-            await authenticateUser(req, res, async () => {
-                const resourceId =
-                    req.params[resourceField] || req.body[resourceField];
-
-                if (resourceId !== req.user._id.toString()) {
-                    return res.status(403).json({
-                        success: false,
-                        message: "Access denied. You don't own this resource.",
-                    });
-                }
-
-                next();
-            });
-        } catch (error) {
-            console.error("Resource ownership verification error:", error);
-            return res.status(500).json({
-                success: false,
-                message: "Internal server error.",
-            });
-        }
-    };
-};
-
-export const isAdmin = async (req, res, next) => {
-    try {
-        const token = req.cookies.token;
-        
-        if (!token) {
-            return res.status(401).json({ message: "No token, authorization denied" });
-        }
+        const token = extractToken(req);
+        if (!token) return next();
 
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        const user = await User.findById(decoded.userId);
-
-        if (!user || user.role !== 'admin') {
-            return res.status(403).json({ message: "Not authorized as admin" });
+        const userId = decoded?.user?._id || decoded?.userId || decoded?.id;
+        if (userId) {
+            const user = await User.findById(userId).select("-password");
+            if (user) req.user = user;
         }
-
-        req.user = user;
-        next();
-    } catch (error) {
-        console.error('Auth middleware error:', error);
-        res.status(401).json({ message: "Token is not valid" });
+    } catch {
+        // Ignore invalid optional token for guest checkout
     }
+    next();
 };
+
+export const authenticateAdmin = async (req, res, next) => {
+    await authenticateUser(req, res, async () => {
+        if (req.user && req.user.role === "admin") {
+            return next();
+        }
+        return res.status(403).json({
+            success: false,
+            message: "Access denied. Admin privileges required.",
+        });
+    });
+};
+
+export const isAdmin = authenticateAdmin;

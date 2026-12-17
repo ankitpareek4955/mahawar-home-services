@@ -3,11 +3,12 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import Service from "../models/Service.js";
-import ServiceDetail from "../models/ServiceDetail.js";
+import { authenticateAdmin } from "../middleware/auth.js";
 
 const router = express.Router();
 
-// Multer storage configuration
+router.use(authenticateAdmin);
+
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
         cb(null, "public/assets/services/");
@@ -18,7 +19,7 @@ const storage = multer.diskStorage({
 });
 
 const upload = multer({
-    storage: storage,
+    storage,
     fileFilter: (req, file, cb) => {
         const ext = path.extname(file.originalname).toLowerCase();
         if (
@@ -34,14 +35,14 @@ const upload = multer({
         }
     },
     limits: {
-        fileSize: 5 * 1024 * 1024, // 5MB file size limit
+        fileSize: 5 * 1024 * 1024,
     },
 });
 
-// Get all services
+// Get all services (including unavailable for admin)
 router.get("/", async (req, res) => {
     try {
-        const services = await Service.find();
+        const services = await Service.find().sort({ order: 1 });
         res.json(services);
     } catch (error) {
         res.status(500).json({
@@ -54,15 +55,27 @@ router.get("/", async (req, res) => {
 // Create a new service
 router.post("/", upload.single("serviceImage"), async (req, res) => {
     try {
-        const { serviceName } = req.body;
+        const {
+            serviceName,
+            serviceNameHi = "",
+            description = "",
+            startingCharge = 149,
+            isAvailable = true,
+            order,
+        } = req.body;
+
         const serviceImage = req.file
             ? `assets/services/${req.file.filename}`
-            : "";
+            : "assets/services/Electrician.svg";
 
         const newService = new Service({
             serviceName,
+            serviceNameHi,
+            description,
+            startingCharge: Number(startingCharge) || 149,
+            isAvailable: isAvailable === "false" ? false : Boolean(isAvailable),
             serviceImage,
-            order: (await Service.countDocuments()) + 1,
+            order: order !== undefined ? Number(order) : (await Service.countDocuments()) + 1,
         });
 
         const savedService = await newService.save();
@@ -75,17 +88,35 @@ router.post("/", upload.single("serviceImage"), async (req, res) => {
     }
 });
 
-// Update a service
+// Update a service (name, charge, description, availability, order, optional image)
 router.put("/:id", upload.single("serviceImage"), async (req, res) => {
     try {
         const { id } = req.params;
-        const { serviceName } = req.body;
+        const {
+            serviceName,
+            serviceNameHi,
+            description,
+            startingCharge,
+            isAvailable,
+            order,
+        } = req.body;
 
-        const updateData = { serviceName };
-
-        // If a new image is uploaded, update the image
+        const updateData = {};
+        if (serviceName !== undefined) updateData.serviceName = serviceName;
+        if (serviceNameHi !== undefined) updateData.serviceNameHi = serviceNameHi;
+        if (description !== undefined) updateData.description = description;
+        if (startingCharge !== undefined && startingCharge !== "") {
+            updateData.startingCharge = Number(startingCharge);
+        }
+        if (isAvailable !== undefined) {
+            updateData.isAvailable =
+                isAvailable === "false" || isAvailable === false ? false : true;
+        }
+        if (order !== undefined && order !== "") {
+            updateData.order = Number(order);
+        }
         if (req.file) {
-            updateData.serviceImage = `/uploads/services/${req.file.filename}`;
+            updateData.serviceImage = `assets/services/${req.file.filename}`;
         }
 
         const updatedService = await Service.findByIdAndUpdate(id, updateData, {
@@ -105,6 +136,24 @@ router.put("/:id", upload.single("serviceImage"), async (req, res) => {
     }
 });
 
+// Quick toggle service availability
+router.patch("/:id/toggle", async (req, res) => {
+    try {
+        const service = await Service.findById(req.params.id);
+        if (!service) {
+            return res.status(404).json({ message: "Service not found" });
+        }
+        service.isAvailable = !service.isAvailable;
+        await service.save();
+        res.json(service);
+    } catch (error) {
+        res.status(500).json({
+            message: "Error toggling service availability",
+            error: error.message,
+        });
+    }
+});
+
 // Delete a service
 router.delete("/:id", async (req, res) => {
     try {
@@ -115,141 +164,18 @@ router.delete("/:id", async (req, res) => {
             return res.status(404).json({ message: "Service not found" });
         }
 
-        // Delete the image file if it exists
-        if (service.serviceImage) {
-            const imagePath = path.join(
-                process.cwd(),
-                "public",
-                service.serviceImage
-            );
+        if (service.serviceImage && service.serviceImage.startsWith("assets/services/service-")) {
+            const imagePath = path.join(process.cwd(), "public", service.serviceImage);
             if (fs.existsSync(imagePath)) {
                 fs.unlinkSync(imagePath);
             }
         }
 
-        // Delete the service from database
         const deletedService = await Service.findByIdAndDelete(id);
-
         res.json({ message: "Service deleted successfully", deletedService });
     } catch (error) {
         res.status(500).json({
             message: "Error deleting service",
-            error: error.message,
-        });
-    }
-});
-
-// Get service details
-router.get("/:id/details", async (req, res) => {
-    try {
-        const service = await Service.findById(req.params.id).populate(
-            "details"
-        );
-        if (!service) {
-            return res.status(404).json({ message: "Service not found" });
-        }
-        res.json(service.details);
-    } catch (error) {
-        res.status(500).json({
-            message: "Error fetching service details",
-            error: error.message,
-        });
-    }
-});
-
-// Create service detail
-router.post("/:id/details", upload.single("image"), async (req, res) => {
-    try {
-        const service = await Service.findById(req.params.id);
-        if (!service) {
-            return res.status(404).json({ message: "Service not found" });
-        }
-
-        const { title, price, description } = req.body;
-        const image = req.file ? `assets/services/${req.file.filename}` : "";
-
-        const detail = {
-            title,
-            price: parseFloat(price),
-            description,
-            image,
-        };
-
-        service.details.push(detail);
-        await service.save();
-
-        res.status(201).json(detail);
-    } catch (error) {
-        res.status(400).json({
-            message: "Error creating service detail",
-            error: error.message,
-        });
-    }
-});
-
-// Update service detail
-router.put(
-    "/:id/details/:detailId",
-    upload.single("image"),
-    async (req, res) => {
-        try {
-            const service = await Service.findById(req.params.id);
-            if (!service) {
-                return res.status(404).json({ message: "Service not found" });
-            }
-
-            const detail = service.details.id(req.params.detailId);
-            if (!detail) {
-                return res.status(404).json({ message: "Detail not found" });
-            }
-
-            const { title, price, description } = req.body;
-            detail.title = title;
-            detail.price = parseFloat(price);
-            detail.description = description;
-
-            if (req.file) {
-                detail.image = `assets/services/${req.file.filename}`;
-            }
-
-            await service.save();
-            res.json(detail);
-        } catch (error) {
-            res.status(400).json({
-                message: "Error updating service detail",
-                error: error.message,
-            });
-        }
-    }
-);
-
-// Delete service detail
-router.delete("/:id/details/:detailId", async (req, res) => {
-    try {
-        const service = await Service.findById(req.params.id);
-        if (!service) {
-            return res.status(404).json({ message: "Service not found" });
-        }
-
-        const detail = service.details.id(req.params.detailId);
-        if (!detail) {
-            return res.status(404).json({ message: "Detail not found" });
-        }
-
-        if (detail.image) {
-            const imagePath = path.join(process.cwd(), "public", detail.image);
-            if (fs.existsSync(imagePath)) {
-                fs.unlinkSync(imagePath);
-            }
-        }
-
-        service.details.pull(req.params.detailId);
-        await service.save();
-
-        res.json({ message: "Service detail deleted successfully" });
-    } catch (error) {
-        res.status(500).json({
-            message: "Error deleting service detail",
             error: error.message,
         });
     }
