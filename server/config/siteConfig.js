@@ -16,7 +16,7 @@ export const siteConfig = {
     displayPhone: "+91 9782403313",
     telLink: "tel:+919782403313",
     whatsappBaseUrl: "https://wa.me/919782403313",
-    supportEmail: "contact@mahawarhomeservices.in",
+    supportEmail: "mahawara006@gmail.com",
 
     // Kota-Only Geographic Lock
     city: "Kota",

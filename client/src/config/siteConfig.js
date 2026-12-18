@@ -17,7 +17,7 @@ export const siteConfig = {
     displayPhone: "+91 9782403313",
     telLink: "tel:+919782403313",
     whatsappBaseUrl: "https://wa.me/919782403313",
-    supportEmail: "contact@mahawarhomeservices.in",
+    supportEmail: "mahawara006@gmail.com",
     workingHours: "8:00 AM – 9:00 PM (All 7 Days)",
     workingHoursHi: "सुबह 8:00 से रात 9:00 बजे तक (सप्ताह के सातों दिन)",
 
@@ -110,28 +110,12 @@ export const siteConfig = {
             serviceImage: "assets/servicesSubCategories/carpenter.svg",
         },
         {
-            serviceName: "AC & Appliance Repair",
-            serviceNameHi: "एसी व घरेलू उपकरण मरम्मत",
-            description: "AC Service/Gas Refill, Washing Machine, Fridge & Geyser Repair",
-            descriptionHi: "एसी सर्विस/गैस, वॉशिंग मशीन, फ्रिज व गीजर रिपेयर",
-            startingCharge: 299,
-            serviceImage: "assets/services/ACRepair.svg",
-        },
-        {
             serviceName: "RO & Water Purifier Service",
             serviceNameHi: "आरओ व वाटर प्यूरीफायर सर्विस",
             description: "RO Filter Change, Membrane Service, Leakage Fix & Installation",
             descriptionHi: "आरओ फिल्टर बदलाव, सर्विसिंग, लीकेज ठीक व इंस्टॉलेशन",
             startingCharge: 249,
             serviceImage: "assets/servicesSubCategories/waterPurifier.svg",
-        },
-        {
-            serviceName: "Home Cleaning & Pest Control",
-            serviceNameHi: "घर की सफाई व पेस्ट कंट्रोल",
-            description: "Bathroom, Kitchen, Sofa, Full Home Cleaning & Cockroach/Termite Control",
-            descriptionHi: "बाथरूम, किचन, सोफा, पूरा घर सफाई व कॉकरोच/दीमक नियंत्रण",
-            startingCharge: 399,
-            serviceImage: "assets/services/CleaningControl.svg",
         },
         {
             serviceName: "Painting & Wall Touch-up",

@@ -41,7 +41,7 @@ export default function ServicesSection({
                 <SkeletonTheme baseColor="#fde68a" highlightColor="#FFFDF5">
                     <div className="w-full grid grid-cols-1 min-[460px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pt-6">
                         {isLoading
-                            ? Array(7)
+                            ? Array(5)
                                   .fill(null)
                                   .map((_, index) => <SkeletonService key={index} />)
                             : displayServices.map((service) => {

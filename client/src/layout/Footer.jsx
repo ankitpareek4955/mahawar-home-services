@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Phone, MessageCircle, MapPin, Clock, UserCheck } from "lucide-react";
+import { Phone, MessageCircle, MapPin, Clock, UserCheck, Mail } from "lucide-react";
 import siteConfig from "../config/siteConfig";
 
 export default function Footer() {
@@ -33,6 +33,13 @@ export default function Footer() {
                         <Clock size={13} />
                         {siteConfig.workingHours}
                     </p>
+                    <a
+                        href={`mailto:${siteConfig.supportEmail}`}
+                        className="text-xs text-stone-700 hover:text-orange-600 flex items-center gap-1.5 font-medium"
+                    >
+                        <Mail size={13} />
+                        {siteConfig.supportEmail}
+                    </a>
                     <div className="flex flex-wrap gap-2 pt-1">
                         <a
                             href={siteConfig.telLink}

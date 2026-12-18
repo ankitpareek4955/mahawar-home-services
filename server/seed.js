@@ -98,10 +98,12 @@ async function seedDatabase() {
                 await adminUser.save();
                 console.log(`Created admin user (${adminEmail}) from environment variables.`);
             } else {
+                existingAdmin.email = adminEmail;
+                existingAdmin.phone = adminPhone;
                 existingAdmin.role = "admin";
                 existingAdmin.password = adminPassword;
                 await existingAdmin.save();
-                console.log(`Updated existing admin user (${adminEmail}) role & password.`);
+                console.log(`Updated existing admin user (${adminEmail}) email, role & password.`);
             }
         } else {
             console.log(

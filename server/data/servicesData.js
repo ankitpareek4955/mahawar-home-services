@@ -27,31 +27,13 @@ const servicesData = [
         order: 2,
     },
     {
-        serviceName: "AC & Appliance Repair",
-        serviceNameHi: "एसी व घरेलू उपकरण मरम्मत",
-        description: "AC Service/Gas Refill, Washing Machine, Fridge & Geyser",
-        startingCharge: 299,
-        isAvailable: true,
-        serviceImage: "assets/services/ACRepair.svg",
-        order: 3,
-    },
-    {
         serviceName: "RO & Water Purifier Service",
         serviceNameHi: "आरओ व वाटर प्यूरीफायर सर्विस",
         description: "RO Filter Replacement, Service, Leakage Fix & Installation",
         startingCharge: 249,
         isAvailable: true,
         serviceImage: "assets/servicesSubCategories/waterPurifier.svg",
-        order: 4,
-    },
-    {
-        serviceName: "Home Cleaning & Pest Control",
-        serviceNameHi: "घर की सफाई व पेस्ट कंट्रोल",
-        description: "Bathroom, Kitchen, Sofa, Full Home Cleaning & Pest Control",
-        startingCharge: 399,
-        isAvailable: true,
-        serviceImage: "assets/services/CleaningControl.svg",
-        order: 5,
+        order: 3,
     },
     {
         serviceName: "Painting & Wall Touch-up",
@@ -60,7 +42,7 @@ const servicesData = [
         startingCharge: 199,
         isAvailable: true,
         serviceImage: "assets/services/Painting.svg",
-        order: 6,
+        order: 4,
     },
 ];
 

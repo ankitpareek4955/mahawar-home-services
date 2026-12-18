@@ -5,6 +5,7 @@ Mobile-first local home services booking platform exclusively for **Kota, Rajast
 
 - **Owner:** Ajay Mahawar
 - **Phone / WhatsApp:** `+91 9782403313`
+- **Email:** `mahawara006@gmail.com`
 - **Service Area:** Kota, Rajasthan only (15 km radius from Kota city center)
 - **Payment Mode:** Pay After Service (Cash / UPI on Visit) by default; Razorpay online payments are optional.
 
@@ -15,10 +16,8 @@ Mobile-first local home services booking platform exclusively for **Kota, Rajast
 1. **Plumber** — Tap/Leakage Repair, Bathroom Fitting, Tank & Pipeline Work (Starts ₹149)
 2. **Electrician** — Fan/Light Fitting, Wiring, Switchboard, Inverter & MCB Repair (Starts ₹149)
 3. **Carpenter** — Door/Lock Repair, Furniture Fitting, Modular Work (Starts ₹199)
-4. **AC & Appliance Repair** — AC Service/Gas Refill, Washing Machine, Fridge & Geyser (Starts ₹299)
-5. **RO & Water Purifier Service** — RO Filter Replacement, Service & Installation (Starts ₹249)
-6. **Home Cleaning & Pest Control** — Bathroom, Kitchen, Sofa, Full Home Cleaning & Pest Control (Starts ₹399)
-7. **Painting & Wall Touch-up** — Wall Touch-up, Putty, Room Painting & Dampness Repair (Starts ₹199)
+4. **RO & Water Purifier Service** — RO Filter Replacement, Service & Installation (Starts ₹249)
+5. **Painting & Wall Touch-up** — Wall Touch-up, Putty, Room Painting & Dampness Repair (Starts ₹199)
 
 ---
 

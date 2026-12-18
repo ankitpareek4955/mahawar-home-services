@@ -1,4 +1,4 @@
-import { Phone, MessageCircle, MapPin, ShieldCheck, Clock, IndianRupee, ArrowDown } from "lucide-react";
+import { Phone, MessageCircle, MapPin, ShieldCheck, Clock, IndianRupee, ArrowDown, Mail } from "lucide-react";
 import siteConfig from "../config/siteConfig";
 import { useLanguage } from "../context/LanguageContext";
 
@@ -95,7 +95,7 @@ export default function Hero() {
                             <div className="grid grid-cols-3 gap-2 text-center">
                                 <div className="bg-stone-800 rounded-xl p-3">
                                     <p className="text-xl sm:text-2xl font-extrabold text-amber-300">
-                                        7+
+                                        5
                                     </p>
                                     <p className="text-[11px] text-stone-300 mt-0.5">
                                         Core Services
@@ -139,6 +139,13 @@ export default function Hero() {
                                         ? siteConfig.workingHoursHi
                                         : siteConfig.workingHours}
                                 </p>
+                                <a
+                                    href={`mailto:${siteConfig.supportEmail}`}
+                                    className="inline-flex items-center gap-1.5 text-xs text-amber-300 hover:text-amber-200 underline underline-offset-2 pt-0.5"
+                                >
+                                    <Mail size={13} />
+                                    {siteConfig.supportEmail}
+                                </a>
                             </div>
                         </div>
                     </div>
