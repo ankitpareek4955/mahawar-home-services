@@ -1,10 +1,10 @@
 import { useContext } from "react";
 import { CartContext } from "../context/CartContext";
-import { cart, clearCartImg } from "../assets";
+import { clearCartImg } from "../assets";
 import { Link } from "react-router-dom";
 
 export default function ServiceCart() {
-    const { cartServices, addToCart, removeFromCart, clearCart, getCartTotal } =
+    const { cartServices, addToCart, removeFromCart, clearCart } =
         useContext(CartContext);
 
     return (

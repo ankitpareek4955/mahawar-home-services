@@ -268,19 +268,6 @@ export default function QuickBookingSection({
                                 ))}
                             </select>
                         </div>
-
-                        {form.paymentMode === "UPI_QR" && (
-                            <div className="pt-2">
-                                <UpiQrPaymentCard
-                                    amount={startingCharge}
-                                    paymentRef={form.paymentRef}
-                                    onPaymentRefChange={(val) =>
-                                        setForm((prev) => ({ ...prev, paymentRef: val }))
-                                    }
-                                    showUtrInput
-                                />
-                            </div>
-                        )}
                     </div>
 
                     {/* Row 2: Issue Description */}
@@ -419,19 +406,6 @@ export default function QuickBookingSection({
                                 />
                             )}
                         </div>
-
-                        {form.paymentMode === "UPI_QR" && (
-                            <div className="pt-2">
-                                <UpiQrPaymentCard
-                                    amount={startingCharge}
-                                    paymentRef={form.paymentRef}
-                                    onPaymentRefChange={(val) =>
-                                        setForm((prev) => ({ ...prev, paymentRef: val }))
-                                    }
-                                    showUtrInput
-                                />
-                            </div>
-                        )}
                     </div>
 
                     {/* Row 4: Customer Details */}
@@ -476,19 +450,6 @@ export default function QuickBookingSection({
                                 />
                             </div>
                         </div>
-
-                        {form.paymentMode === "UPI_QR" && (
-                            <div className="pt-2">
-                                <UpiQrPaymentCard
-                                    amount={startingCharge}
-                                    paymentRef={form.paymentRef}
-                                    onPaymentRefChange={(val) =>
-                                        setForm((prev) => ({ ...prev, paymentRef: val }))
-                                    }
-                                    showUtrInput
-                                />
-                            </div>
-                        )}
                     </div>
 
                     {/* Row 5: Payment Mode */}

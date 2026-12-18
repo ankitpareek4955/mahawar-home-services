@@ -19,7 +19,7 @@ export const siteConfig = {
     whatsappBaseUrl: "https://wa.me/919782403313",
     supportEmail: "mahawara006@gmail.com",
     upiRecipientName: "AJAY KUMAR MAHAWAR",
-    upiQrImagePath: "/ajay-phonepe-qr.jpg.jpeg",
+    upiQrImagePath: "/ajay-phonepe-qr.jpeg",
     upiQrDownloadName: "Mahawar-Home-Services-PhonePe-QR.jpeg",
     workingHours: "8:00 AM – 9:00 PM (All 7 Days)",
     workingHoursHi: "सुबह 8:00 से रात 9:00 बजे तक (सप्ताह के सातों दिन)",
