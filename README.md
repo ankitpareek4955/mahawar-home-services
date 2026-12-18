@@ -1,6 +1,6 @@
 # Mahawar Home Services — Kota, Rajasthan
 
-**Kota's Trusted Doorstep Experts — Led by Ajay Mahawar**  
+**Kota's Trusted Doorstep Experts — Led by Ankit Pareek**  
 Mobile-first local home services booking platform exclusively for **Kota, Rajasthan**.
 
 - **Owner:** Ajay Mahawar
@@ -10,7 +10,7 @@ Mobile-first local home services booking platform exclusively for **Kota, Rajast
 - **Payment Mode:** Pay After Service (Cash / UPI on Visit) by default; Razorpay online payments are optional.
 
 ---
-
+ 
 ## Services Offered
 
 1. **Plumber** — Tap/Leakage Repair, Bathroom Fitting, Tank & Pipeline Work
