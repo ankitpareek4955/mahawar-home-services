@@ -125,8 +125,18 @@ router.post("/", optionalAuthenticateUser, async (req, res) => {
             customerName,
             customerPhone,
             customerEmail = "",
+            paymentMode = "PAY_AFTER_SERVICE",
+            paymentRef = "",
             items = [],
         } = req.body;
+
+        const resolvedPaymentMode =
+            paymentMode === "UPI_QR" ? "UPI_QR" : "PAY_AFTER_SERVICE";
+        const resolvedMethod =
+            resolvedPaymentMode === "UPI_QR"
+                ? "UPI / PhonePe QR (To be verified via screenshot)"
+                : "Pay After Service (Cash / UPI on Visit)";
+        const cleanPaymentRef = String(paymentRef || "").trim().slice(0, 80);
 
         const cleanPhone = normalizeIndianPhone(customerPhone);
         const bookingId = generateBookingId();
@@ -185,9 +195,10 @@ router.post("/", optionalAuthenticateUser, async (req, res) => {
             orderId,
             amount: Math.round(totalAmount * 100),
             currency: "INR",
-            paymentMode: "PAY_AFTER_SERVICE",
+            paymentMode: resolvedPaymentMode,
+            paymentRef: cleanPaymentRef,
             status: "Pending",
-            method: "Pay After Service (Cash / UPI on Visit)",
+            method: resolvedMethod,
             serviceCategory: serviceCategory || normalizedItems[0]?.title || "Home Service",
             issueDescription: String(issueDescription).trim(),
             preferredDate: preferredDate || new Date().toISOString().split("T")[0],

@@ -1,13 +1,36 @@
-import { CheckCircle2, Phone, MessageCircle, MapPin, Calendar, Clock } from "lucide-react";
+import { useState } from "react";
+import {
+    CheckCircle2,
+    Phone,
+    MessageCircle,
+    MapPin,
+    Calendar,
+    Clock,
+    ChevronDown,
+    ChevronUp,
+    QrCode,
+} from "lucide-react";
 import siteConfig, { buildBookingWhatsAppUrl } from "../config/siteConfig";
+import UpiQrPaymentCard from "./UpiQrPaymentCard";
 
 export default function BookingConfirmationCard({ booking, onBookAnother }) {
+    const isUpiQr = booking?.paymentMode === "UPI_QR";
+    const [showQr, setShowQr] = useState(isUpiQr);
+
     if (!booking) return null;
 
     const whatsappUrl = buildBookingWhatsAppUrl(booking);
+    const amount = booking.summary?.total || 149;
+
+    const paymentSummaryText =
+        booking.paymentMode === "RAZORPAY"
+            ? `Paid Online (₹${amount})`
+            : booking.paymentMode === "UPI_QR"
+              ? `UPI / PhonePe QR (Verify via screenshot) • ₹${amount}`
+              : `Pay After Service (Cash/UPI) • Est. ₹${amount}`;
 
     return (
-        <div className="bg-white border-2 border-emerald-500 rounded-2xl shadow-lg p-5 sm:p-8 max-w-2xl mx-auto">
+        <div className="bg-white border-2 border-emerald-500 rounded-2xl shadow-lg p-5 sm:p-8 max-w-2xl mx-auto space-y-5">
             <div className="flex items-start gap-3 pb-4 border-b border-stone-200">
                 <div className="p-2.5 rounded-full bg-emerald-100 text-emerald-700 shrink-0">
                     <CheckCircle2 size={28} />
@@ -27,7 +50,7 @@ export default function BookingConfirmationCard({ booking, onBookAnother }) {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 py-5 text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                 <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
                     <span className="text-xs text-stone-500 uppercase font-semibold block">
                         Booking ID
@@ -61,11 +84,14 @@ export default function BookingConfirmationCard({ booking, onBookAnother }) {
                         <span className="text-xs text-stone-500 uppercase font-semibold block">
                             Payment Mode
                         </span>
-                        <span className="font-medium text-stone-800">
-                            {booking.paymentMode === "RAZORPAY"
-                                ? `Paid Online (₹${booking.summary?.total || 0})`
-                                : `Pay After Service (Cash/UPI) • Est. ₹${booking.summary?.total || 149}`}
+                        <span className="font-medium text-stone-800 block">
+                            {paymentSummaryText}
                         </span>
+                        {booking.paymentRef && (
+                            <span className="text-xs font-mono text-purple-800 block mt-0.5">
+                                UTR / Ref: {booking.paymentRef}
+                            </span>
+                        )}
                     </div>
                 </div>
                 <div className="sm:col-span-2 bg-stone-50 border border-stone-200 rounded-xl p-3 flex items-start gap-2">
@@ -83,7 +109,32 @@ export default function BookingConfirmationCard({ booking, onBookAnother }) {
                 </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            {booking.paymentMode !== "RAZORPAY" && (
+                <div className="border border-purple-200 rounded-2xl overflow-hidden">
+                    <button
+                        type="button"
+                        onClick={() => setShowQr((prev) => !prev)}
+                        className="w-full flex items-center justify-between px-4 py-3 bg-purple-50 hover:bg-purple-100 text-purple-900 font-bold text-sm transition"
+                    >
+                        <span className="inline-flex items-center gap-2">
+                            <QrCode size={17} />
+                            Pay Visiting Charge via PhonePe / UPI QR (₹{amount})
+                        </span>
+                        {showQr ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
+                    </button>
+                    {showQr && (
+                        <div className="p-3 bg-white">
+                            <UpiQrPaymentCard
+                                amount={amount}
+                                showUtrInput={false}
+                                isConfirmation
+                            />
+                        </div>
+                    )}
+                </div>
+            )}
+
+            <div className="flex flex-col sm:flex-row gap-3">
                 <a
                     href={whatsappUrl}
                     target="_blank"
@@ -91,7 +142,7 @@ export default function BookingConfirmationCard({ booking, onBookAnother }) {
                     className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base shadow-md transition"
                 >
                     <MessageCircle size={20} />
-                    Send Booking on WhatsApp
+                    {isUpiQr ? "Send Booking & Payment Screenshot on WhatsApp" : "Send Booking on WhatsApp"}
                 </a>
                 <a
                     href={siteConfig.telLink}
@@ -103,7 +154,7 @@ export default function BookingConfirmationCard({ booking, onBookAnother }) {
             </div>
 
             {onBookAnother && (
-                <div className="mt-4 text-center">
+                <div className="text-center">
                     <button
                         type="button"
                         onClick={onBookAnother}

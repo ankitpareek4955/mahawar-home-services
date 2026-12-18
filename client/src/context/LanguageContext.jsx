@@ -35,6 +35,16 @@ const translations = {
         customerPhone: "10-Digit Mobile Number",
         paymentMode: "Payment Option",
         payAfterService: "Pay After Service (Cash / UPI on Visit)",
+        payViaUpiQr: "Pay Now via PhonePe / UPI QR",
+        payViaUpiQrSub:
+            "Scan QR or download to pay visiting charge (₹{amount}) · Share screenshot on WhatsApp",
+        upiQrNote:
+            "After paying, enter UTR/Ref ID (optional) and send your payment screenshot on WhatsApp (+91 9782403313) for confirmation.",
+        upiQrConfirmReminder:
+            "Scan or download this QR to pay, then attach the payment screenshot on WhatsApp (+91 9782403313) for confirmation.",
+        utrLabel: "UTR / Transaction Ref ID (Optional)",
+        utrPlaceholder: "e.g., 432198765432",
+        downloadQr: "Download QR",
         payOnlineRazorpay: "Pay Online via Razorpay",
         confirmBooking: "Confirm Booking",
         submitting: "Saving Booking...",
@@ -75,6 +85,16 @@ const translations = {
         customerPhone: "10 अंकों का मोबाइल नंबर",
         paymentMode: "भुगतान का तरीका",
         payAfterService: "काम के बाद भुगतान (कैश / UPI)",
+        payViaUpiQr: "अभी भुगतान करें (PhonePe / UPI QR)",
+        payViaUpiQrSub:
+            "विज़िटिंग चार्ज (₹{amount}) के लिए QR स्कैन या डाउनलोड करें · पेमेंट स्क्रीनशॉट WhatsApp पर भेजें",
+        upiQrNote:
+            "भुगतान के बाद UTR/Ref ID (वैकल्पिक) दर्ज करें और कन्फर्मेशन के लिए पेमेंट स्क्रीनशॉट WhatsApp (+91 9782403313) पर भेजें।",
+        upiQrConfirmReminder:
+            "भुगतान के लिए यह QR स्कैन या डाउनलोड करें, और कन्फर्मेशन के लिए WhatsApp (+91 9782403313) पर पेमेंट स्क्रीनशॉट भेजें।",
+        utrLabel: "UTR / ट्रांज़ैक्शन रेफ ID (वैकल्पिक)",
+        utrPlaceholder: "जैसे: 432198765432",
+        downloadQr: "QR डाउनलोड करें",
         payOnlineRazorpay: "ऑनलाइन भुगतान (Razorpay)",
         confirmBooking: "बुकिंग पक्की करें",
         submitting: "बुकिंग हो रही है...",

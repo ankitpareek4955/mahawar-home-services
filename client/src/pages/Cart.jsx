@@ -19,6 +19,8 @@ import siteConfig, {
 } from "../config/siteConfig";
 import KotaMapPicker from "../components/KotaMapPicker";
 import BookingConfirmationCard from "../components/BookingConfirmationCard";
+import UpiQrPaymentCard from "../components/UpiQrPaymentCard";
+import { useLanguage } from "../context/LanguageContext";
 
 export default function Cart() {
     const { user } = useAuth();
@@ -33,11 +35,13 @@ export default function Cart() {
         getCartTotal,
     } = useContext(CartContext);
 
+    const { t } = useLanguage();
     const [razorpayConfig, setRazorpayConfig] = useState({
         razorpayEnabled: false,
         razorpayKeyId: null,
     });
     const [paymentMode, setPaymentMode] = useState("PAY_AFTER_SERVICE");
+    const [paymentRef, setPaymentRef] = useState("");
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState("");
     const [confirmedBooking, setConfirmedBooking] = useState(null);
@@ -201,6 +205,8 @@ export default function Cart() {
             customerName: form.customerName.trim(),
             customerPhone: cleanPhone,
             customerEmail: user?.email || "",
+            paymentMode,
+            paymentRef: paymentMode === "UPI_QR" ? paymentRef.trim() : "",
             items: itemsPayload,
         };
 
@@ -508,6 +514,40 @@ export default function Cart() {
                                 }
                             />
                         </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setPaymentMode("UPI_QR")}
+                            className={`w-full flex items-center justify-between p-3 rounded-xl border-2 text-left text-sm ${
+                                paymentMode === "UPI_QR"
+                                    ? "border-purple-600 bg-purple-50 font-bold"
+                                    : "border-stone-200"
+                            }`}
+                        >
+                            <div>
+                                <span className="block">{t("payViaUpiQr")}</span>
+                                <span className="text-xs text-stone-600 font-normal">
+                                    {t("payViaUpiQrSub").replace("{amount}", String(getCartTotal()))}
+                                </span>
+                            </div>
+                            <CheckCircle2
+                                size={18}
+                                className={
+                                    paymentMode === "UPI_QR"
+                                        ? "text-purple-600 shrink-0"
+                                        : "text-stone-300 shrink-0"
+                                }
+                            />
+                        </button>
+
+                        {paymentMode === "UPI_QR" && (
+                            <UpiQrPaymentCard
+                                amount={getCartTotal()}
+                                paymentRef={paymentRef}
+                                onPaymentRefChange={setPaymentRef}
+                                showUtrInput
+                            />
+                        )}
 
                         {razorpayConfig.razorpayEnabled && (
                             <button

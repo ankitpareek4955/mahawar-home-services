@@ -33,8 +33,13 @@ const paymentSchema = new mongoose.Schema({
     },
     paymentMode: {
         type: String,
-        enum: ["PAY_AFTER_SERVICE", "RAZORPAY"],
+        enum: ["PAY_AFTER_SERVICE", "UPI_QR", "RAZORPAY"],
         default: "PAY_AFTER_SERVICE",
+    },
+    paymentRef: {
+        type: String,
+        default: "",
+        trim: true,
     },
     status: {
         type: String,

@@ -16,6 +16,7 @@ import {
 } from "../utils/api";
 import KotaMapPicker from "./KotaMapPicker";
 import BookingConfirmationCard from "./BookingConfirmationCard";
+import UpiQrPaymentCard from "./UpiQrPaymentCard";
 
 export default function QuickBookingSection({
     services = [],
@@ -41,6 +42,7 @@ export default function QuickBookingSection({
         customerName: "",
         customerPhone: "",
         paymentMode: "PAY_AFTER_SERVICE",
+        paymentRef: "",
     });
 
     const [coordinates, setCoordinates] = useState(siteConfig.mapCenter);
@@ -162,6 +164,8 @@ export default function QuickBookingSection({
             customerName: form.customerName.trim(),
             customerPhone: cleanPhone,
             customerEmail: user?.email || "",
+            paymentMode: form.paymentMode,
+            paymentRef: form.paymentMode === "UPI_QR" ? form.paymentRef.trim() : "",
         };
 
         try {
@@ -361,6 +365,19 @@ export default function QuickBookingSection({
                                 ))}
                             </select>
                         </div>
+
+                        {form.paymentMode === "UPI_QR" && (
+                            <div className="pt-2">
+                                <UpiQrPaymentCard
+                                    amount={startingCharge}
+                                    paymentRef={form.paymentRef}
+                                    onPaymentRefChange={(val) =>
+                                        setForm((prev) => ({ ...prev, paymentRef: val }))
+                                    }
+                                    showUtrInput
+                                />
+                            </div>
+                        )}
                     </div>
 
                     {/* Row 2: Issue Description */}
@@ -499,6 +516,19 @@ export default function QuickBookingSection({
                                 />
                             )}
                         </div>
+
+                        {form.paymentMode === "UPI_QR" && (
+                            <div className="pt-2">
+                                <UpiQrPaymentCard
+                                    amount={startingCharge}
+                                    paymentRef={form.paymentRef}
+                                    onPaymentRefChange={(val) =>
+                                        setForm((prev) => ({ ...prev, paymentRef: val }))
+                                    }
+                                    showUtrInput
+                                />
+                            </div>
+                        )}
                     </div>
 
                     {/* Row 4: Customer Details */}
@@ -543,6 +573,19 @@ export default function QuickBookingSection({
                                 />
                             </div>
                         </div>
+
+                        {form.paymentMode === "UPI_QR" && (
+                            <div className="pt-2">
+                                <UpiQrPaymentCard
+                                    amount={startingCharge}
+                                    paymentRef={form.paymentRef}
+                                    onPaymentRefChange={(val) =>
+                                        setForm((prev) => ({ ...prev, paymentRef: val }))
+                                    }
+                                    showUtrInput
+                                />
+                            </div>
+                        )}
                     </div>
 
                     {/* Row 5: Payment Mode */}
@@ -583,6 +626,38 @@ export default function QuickBookingSection({
                                 />
                             </button>
 
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setForm((prev) => ({
+                                        ...prev,
+                                        paymentMode: "UPI_QR",
+                                    }))
+                                }
+                                className={`flex items-center justify-between p-4 rounded-xl border-2 text-left transition ${
+                                    form.paymentMode === "UPI_QR"
+                                        ? "border-purple-600 bg-purple-50"
+                                        : "border-stone-200 bg-white hover:border-stone-400"
+                                }`}
+                            >
+                                <div>
+                                    <p className="font-bold text-sm text-stone-900">
+                                        {t("payViaUpiQr")}
+                                    </p>
+                                    <p className="text-xs text-stone-600 mt-0.5">
+                                        {t("payViaUpiQrSub").replace("{amount}", String(startingCharge))}
+                                    </p>
+                                </div>
+                                <CheckCircle2
+                                    size={20}
+                                    className={
+                                        form.paymentMode === "UPI_QR"
+                                            ? "text-purple-600 shrink-0"
+                                            : "text-stone-300 shrink-0"
+                                    }
+                                />
+                            </button>
+
                             {razorpayConfig.razorpayEnabled && (
                                 <button
                                     type="button"
@@ -614,6 +689,19 @@ export default function QuickBookingSection({
                                 </button>
                             )}
                         </div>
+
+                        {form.paymentMode === "UPI_QR" && (
+                            <div className="pt-2">
+                                <UpiQrPaymentCard
+                                    amount={startingCharge}
+                                    paymentRef={form.paymentRef}
+                                    onPaymentRefChange={(val) =>
+                                        setForm((prev) => ({ ...prev, paymentRef: val }))
+                                    }
+                                    showUtrInput
+                                />
+                            </div>
+                        )}
                     </div>
 
                     {error && (

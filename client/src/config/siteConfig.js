@@ -18,6 +18,9 @@ export const siteConfig = {
     telLink: "tel:+919782403313",
     whatsappBaseUrl: "https://wa.me/919782403313",
     supportEmail: "mahawara006@gmail.com",
+    upiRecipientName: "AJAY KUMAR MAHAWAR",
+    upiQrImagePath: "/ajay-phonepe-qr.jpg.jpeg",
+    upiQrDownloadName: "Mahawar-Home-Services-PhonePe-QR.jpeg",
     workingHours: "8:00 AM – 9:00 PM (All 7 Days)",
     workingHoursHi: "सुबह 8:00 से रात 9:00 बजे तक (सप्ताह के सातों दिन)",
 
@@ -201,6 +204,13 @@ export function buildBookingWhatsAppUrl(booking) {
             ? booking.items.map((i) => `${i.title} x${i.quantity}`).join(", ")
             : "Home Service");
 
+    const paymentLabel =
+        booking.paymentMode === "RAZORPAY"
+            ? "Paid Online (Razorpay)"
+            : booking.paymentMode === "UPI_QR"
+              ? "UPI / PhonePe QR (To be verified via screenshot)"
+              : "Pay After Service (Cash / UPI on Visit)";
+
     const lines = [
         `Namaste ${siteConfig.ownerName} ji,`,
         `New Booking on *${siteConfig.brandName}*`,
@@ -214,7 +224,8 @@ export function buildBookingWhatsAppUrl(booking) {
         `*Address / Landmark:* ${booking.address || ""}${booking.landmark ? ` (Near ${booking.landmark})` : ""}`,
         `*Pincode:* ${booking.pincode || ""}`,
         `*Date & Slot:* ${booking.preferredDate || "As soon as possible"} | ${booking.timeSlot || ""}`,
-        `*Payment Mode:* ${booking.paymentMode === "RAZORPAY" ? "Paid Online (Razorpay)" : "Pay After Service (Cash / UPI on Visit)"}`,
+        `*Payment Mode:* ${paymentLabel}`,
+        booking.paymentRef ? `*UTR / Ref ID:* ${booking.paymentRef}` : null,
         booking.summary?.total ? `*Est. Charge:* ₹${booking.summary.total}` : null,
         `*Map Location:* ${mapLink}`,
     ].filter(Boolean);

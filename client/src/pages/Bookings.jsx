@@ -99,6 +99,11 @@ export default function Bookings() {
                                         Payment
                                     </span>
                                     <span>{booking.method || "Pay After Service"}</span>
+                                    {booking.paymentRef && (
+                                        <span className="block text-xs font-mono text-purple-800">
+                                            UTR: {booking.paymentRef}
+                                        </span>
+                                    )}
                                 </div>
                             </div>
                             <span className="px-3 py-1 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-600 uppercase">

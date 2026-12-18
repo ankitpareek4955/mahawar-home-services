@@ -241,8 +241,15 @@ export default function AdminBookings() {
                                                 ₹{booking.summary?.total || 0} •{" "}
                                                 {booking.paymentMode === "RAZORPAY"
                                                     ? "Paid Online (Razorpay)"
-                                                    : "Pay After Service (Cash/UPI)"}
+                                                    : booking.paymentMode === "UPI_QR"
+                                                      ? "UPI / PhonePe QR (Verify Screenshot)"
+                                                      : "Pay After Service (Cash/UPI)"}
                                             </p>
+                                            {booking.paymentRef && (
+                                                <p className="text-xs font-mono font-bold text-purple-800">
+                                                    UTR / Ref ID: {booking.paymentRef}
+                                                </p>
+                                            )}
                                         </div>
                                     </div>
 
