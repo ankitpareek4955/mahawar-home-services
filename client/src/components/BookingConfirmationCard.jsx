@@ -20,14 +20,13 @@ export default function BookingConfirmationCard({ booking, onBookAnother }) {
     if (!booking) return null;
 
     const whatsappUrl = buildBookingWhatsAppUrl(booking);
-    const amount = booking.summary?.total || 149;
 
     const paymentSummaryText =
         booking.paymentMode === "RAZORPAY"
-            ? `Paid Online (₹${amount})`
+            ? "Paid Online (Razorpay)"
             : booking.paymentMode === "UPI_QR"
-              ? `UPI / PhonePe QR (Verify via screenshot) • ₹${amount}`
-              : `Pay After Service (Cash/UPI) • Est. ₹${amount}`;
+              ? "UPI / PhonePe QR (To be verified via screenshot)"
+              : "Pay After Service (Cash / UPI on Visit)";
 
     return (
         <div className="bg-white border-2 border-emerald-500 rounded-2xl shadow-lg p-5 sm:p-8 max-w-2xl mx-auto space-y-5">
@@ -45,7 +44,7 @@ export default function BookingConfirmationCard({ booking, onBookAnother }) {
                     <p className="text-sm text-stone-600 mt-1">
                         Your request has been saved. Send it on WhatsApp so{" "}
                         <span className="font-semibold text-stone-800">{siteConfig.ownerName}</span>{" "}
-                        can assign your technician right away.
+                        can confirm your quote and assign your technician right away.
                     </p>
                 </div>
             </div>
@@ -82,10 +81,13 @@ export default function BookingConfirmationCard({ booking, onBookAnother }) {
                     <Clock size={16} className="text-orange-600 mt-0.5 shrink-0" />
                     <div>
                         <span className="text-xs text-stone-500 uppercase font-semibold block">
-                            Payment Mode
+                            Payment Mode & Charges
                         </span>
                         <span className="font-medium text-stone-800 block">
                             {paymentSummaryText}
+                        </span>
+                        <span className="text-xs text-stone-600 block mt-0.5">
+                            Charges: To be confirmed based on location & work
                         </span>
                         {booking.paymentRef && (
                             <span className="text-xs font-mono text-purple-800 block mt-0.5">
@@ -114,21 +116,17 @@ export default function BookingConfirmationCard({ booking, onBookAnother }) {
                     <button
                         type="button"
                         onClick={() => setShowQr((prev) => !prev)}
-                        className="w-full flex items-center justify-between px-4 py-3 bg-purple-50 hover:bg-purple-100 text-purple-900 font-bold text-sm transition"
+                        className="w-full flex items-center justify-between px-4 py-3 bg-purple-50 hover:bg-purple-100 text-purple-900 font-bold text-sm transition text-left"
                     >
                         <span className="inline-flex items-center gap-2">
-                            <QrCode size={17} />
-                            Pay Visiting Charge via PhonePe / UPI QR (₹{amount})
+                            <QrCode size={17} className="shrink-0" />
+                            Pay via PhonePe / UPI QR (After Quote Confirmation)
                         </span>
                         {showQr ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
                     </button>
                     {showQr && (
                         <div className="p-3 bg-white">
-                            <UpiQrPaymentCard
-                                amount={amount}
-                                showUtrInput={false}
-                                isConfirmation
-                            />
+                            <UpiQrPaymentCard showUtrInput={false} isConfirmation />
                         </div>
                     )}
                 </div>
@@ -142,7 +140,9 @@ export default function BookingConfirmationCard({ booking, onBookAnother }) {
                     className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base shadow-md transition"
                 >
                     <MessageCircle size={20} />
-                    {isUpiQr ? "Send Booking & Payment Screenshot on WhatsApp" : "Send Booking on WhatsApp"}
+                    {isUpiQr
+                        ? "Send Booking & Payment Screenshot on WhatsApp"
+                        : "Send Booking on WhatsApp"}
                 </a>
                 <a
                     href={siteConfig.telLink}

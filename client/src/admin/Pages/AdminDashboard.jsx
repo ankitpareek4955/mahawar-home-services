@@ -142,13 +142,13 @@ export default function AdminDashboard() {
                 <div className="bg-white border-2 border-stone-900 rounded-2xl p-5 flex items-center justify-between">
                     <div>
                         <p className="text-xs font-bold uppercase text-stone-500">
-                            Estimated Revenue ({timeRange})
+                            Active Services &amp; Quote Model ({timeRange})
                         </p>
-                        <p className="text-3xl font-extrabold text-stone-900 mt-1">
-                            ₹{(stats?.revenue?.total || 0).toLocaleString("en-IN")}
+                        <p className="text-2xl font-extrabold text-stone-900 mt-1">
+                            {stats?.totalServices ?? 5} Categories Active
                         </p>
                         <p className="text-xs text-stone-600 mt-1">
-                            Across {stats?.revenue?.count || 0} active/completed bookings
+                            {stats?.revenue?.count || 0} bookings • Quotes confirmed by location
                         </p>
                     </div>
                     <div className="p-3 rounded-xl bg-emerald-600 text-white">
@@ -220,8 +220,10 @@ export default function AdminDashboard() {
                                         </div>
                                         <p className="text-xs text-stone-500 mt-0.5">
                                             {b.locality ? `${b.locality}, Kota` : "Kota"} •{" "}
-                                            {new Date(b.createdAt).toLocaleDateString("en-IN")} • ₹
-                                            {b.summary?.total || 0}
+                                            {new Date(b.createdAt).toLocaleDateString("en-IN")} •{" "}
+                                            {b.paymentMode === "RAZORPAY" && b.summary?.total > 0
+                                                ? `Paid ₹${b.summary.total}`
+                                                : "As per location / quote"}
                                         </p>
                                     </div>
                                     <div className="flex items-center gap-2">

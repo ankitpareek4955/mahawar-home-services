@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Calendar, CheckCircle2, MapPin, Phone, ShieldCheck } from "lucide-react";
+import { CheckCircle2, MapPin, Phone, ShieldCheck } from "lucide-react";
 import siteConfig, {
     isValidIndianPhone,
     isValidKotaPincode,
@@ -8,12 +8,7 @@ import siteConfig, {
 } from "../config/siteConfig";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
-import {
-    createQuickBooking,
-    createRazorpayOrder,
-    getBookingConfig,
-    verifyRazorpayPayment,
-} from "../utils/api";
+import { createQuickBooking } from "../utils/api";
 import KotaMapPicker from "./KotaMapPicker";
 import BookingConfirmationCard from "./BookingConfirmationCard";
 import UpiQrPaymentCard from "./UpiQrPaymentCard";
@@ -47,10 +42,6 @@ export default function QuickBookingSection({
 
     const [coordinates, setCoordinates] = useState(siteConfig.mapCenter);
     const [showMap, setShowMap] = useState(true);
-    const [razorpayConfig, setRazorpayConfig] = useState({
-        razorpayEnabled: false,
-        razorpayKeyId: null,
-    });
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState("");
     const [confirmedBooking, setConfirmedBooking] = useState(null);
@@ -90,16 +81,7 @@ export default function QuickBookingSection({
         } catch {
             // ignore
         }
-
-        getBookingConfig().then((cfg) => {
-            setRazorpayConfig(cfg);
-        });
     }, []);
-
-    const selectedServiceObj = availableCategories.find(
-        (s) => s.serviceName === form.serviceCategory
-    );
-    const startingCharge = selectedServiceObj?.startingCharge || 149;
 
     const handleLocalityChange = (localityName) => {
         const matched = siteConfig.localities.find((l) => l.name === localityName);
@@ -170,85 +152,6 @@ export default function QuickBookingSection({
 
         try {
             setSubmitting(true);
-
-            if (
-                form.paymentMode === "RAZORPAY" &&
-                razorpayConfig.razorpayEnabled &&
-                window.Razorpay
-            ) {
-                const order = await createRazorpayOrder({
-                    amount: startingCharge * 100,
-                    currency: "INR",
-                    receipt: `mhs_${Date.now()}`,
-                    bookingDetails: bookingPayload,
-                });
-
-                const options = {
-                    key: razorpayConfig.razorpayKeyId,
-                    amount: startingCharge * 100,
-                    currency: "INR",
-                    name: siteConfig.brandName,
-                    description: `${form.serviceCategory} - Kota`,
-                    order_id: order.id,
-                    handler: async (response) => {
-                        try {
-                            const verification = await verifyRazorpayPayment({
-                                razorpay_order_id: order.id,
-                                razorpay_payment_id: response.razorpay_payment_id,
-                                razorpay_signature: response.razorpay_signature,
-                                orderDetails: {
-                                    ...bookingPayload,
-                                    _id: user?._id,
-                                    items: [
-                                        {
-                                            title: `${form.serviceCategory} (Visiting Charge)`,
-                                            quantity: 1,
-                                            price: startingCharge,
-                                            total: startingCharge,
-                                        },
-                                    ],
-                                    summary: {
-                                        subtotal: startingCharge,
-                                        tax: 0,
-                                        total: startingCharge,
-                                        itemCount: 1,
-                                    },
-                                    customerDetails: {
-                                        name: bookingPayload.customerName,
-                                        email: bookingPayload.customerEmail,
-                                        phone: bookingPayload.customerPhone,
-                                    },
-                                },
-                            });
-
-                            if (verification.success && verification.booking) {
-                                setConfirmedBooking(verification.booking);
-                            } else {
-                                setError("Payment verification failed. Please contact Ajay Mahawar.");
-                            }
-                        } catch (err) {
-                            setError(err.message || "Payment verification failed.");
-                        } finally {
-                            setSubmitting(false);
-                        }
-                    },
-                    prefill: {
-                        name: bookingPayload.customerName,
-                        contact: cleanPhone,
-                    },
-                    theme: { color: "#ea580c" },
-                };
-
-                const rzp = new window.Razorpay(options);
-                rzp.on("payment.failed", () => {
-                    setSubmitting(false);
-                    setError("Online payment was cancelled. You can choose Pay After Service instead.");
-                });
-                rzp.open();
-                return;
-            }
-
-            // Default: Pay After Service (Cash / UPI on Visit)
             const result = await createQuickBooking(bookingPayload);
             if (result?.booking) {
                 setConfirmedBooking(result.booking);
@@ -319,8 +222,8 @@ export default function QuickBookingSection({
                                 {availableCategories.map((cat) => (
                                     <option key={cat.serviceName} value={cat.serviceName}>
                                         {lang === "hi" && cat.serviceNameHi
-                                            ? `${cat.serviceNameHi} (₹${cat.startingCharge || 149})`
-                                            : `${cat.serviceName} (Starts ₹${cat.startingCharge || 149})`}
+                                            ? cat.serviceNameHi
+                                            : cat.serviceName}
                                     </option>
                                 ))}
                             </select>
@@ -613,15 +516,15 @@ export default function QuickBookingSection({
                                         {t("payAfterService")}
                                     </p>
                                     <p className="text-xs text-stone-600 mt-0.5">
-                                        Starting visiting charge: ₹{startingCharge}
+                                        {t("payAfterServiceSub")}
                                     </p>
                                 </div>
                                 <CheckCircle2
                                     size={20}
                                     className={
                                         form.paymentMode === "PAY_AFTER_SERVICE"
-                                            ? "text-emerald-600"
-                                            : "text-stone-300"
+                                            ? "text-emerald-600 shrink-0"
+                                            : "text-stone-300 shrink-0"
                                     }
                                 />
                             </button>
@@ -645,7 +548,7 @@ export default function QuickBookingSection({
                                         {t("payViaUpiQr")}
                                     </p>
                                     <p className="text-xs text-stone-600 mt-0.5">
-                                        {t("payViaUpiQrSub").replace("{amount}", String(startingCharge))}
+                                        {t("payViaUpiQrSub")}
                                     </p>
                                 </div>
                                 <CheckCircle2
@@ -657,43 +560,11 @@ export default function QuickBookingSection({
                                     }
                                 />
                             </button>
-
-                            {razorpayConfig.razorpayEnabled && (
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        setForm((prev) => ({ ...prev, paymentMode: "RAZORPAY" }))
-                                    }
-                                    className={`flex items-center justify-between p-4 rounded-xl border-2 text-left transition ${
-                                        form.paymentMode === "RAZORPAY"
-                                            ? "border-orange-600 bg-orange-50"
-                                            : "border-stone-200 bg-white hover:border-stone-400"
-                                    }`}
-                                >
-                                    <div>
-                                        <p className="font-bold text-sm text-stone-900">
-                                            {t("payOnlineRazorpay")}
-                                        </p>
-                                        <p className="text-xs text-stone-600 mt-0.5">
-                                            UPI, Cards, Netbanking • ₹{startingCharge}
-                                        </p>
-                                    </div>
-                                    <CheckCircle2
-                                        size={20}
-                                        className={
-                                            form.paymentMode === "RAZORPAY"
-                                                ? "text-orange-600"
-                                                : "text-stone-300"
-                                        }
-                                    />
-                                </button>
-                            )}
                         </div>
 
                         {form.paymentMode === "UPI_QR" && (
                             <div className="pt-2">
                                 <UpiQrPaymentCard
-                                    amount={startingCharge}
                                     paymentRef={form.paymentRef}
                                     onPaymentRefChange={(val) =>
                                         setForm((prev) => ({ ...prev, paymentRef: val }))
@@ -723,7 +594,7 @@ export default function QuickBookingSection({
                             disabled={submitting}
                             className="w-full sm:w-auto min-w-[230px] h-14 px-8 rounded-xl bg-stone-900 hover:bg-orange-600 text-white font-bold text-base shadow-md transition disabled:opacity-60"
                         >
-                            {submitting ? t("submitting") : `${t("confirmBooking")} (₹${startingCharge})`}
+                            {submitting ? t("submitting") : t("confirmBooking")}
                         </button>
                     </div>
                 </form>

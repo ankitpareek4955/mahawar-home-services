@@ -6,7 +6,6 @@ const Services = ({
     serviceName,
     serviceNameHi,
     description,
-    startingCharge = 149,
     onBookClick,
     onViewDetailsClick,
 }) => {
@@ -28,8 +27,8 @@ const Services = ({
                             }}
                         />
                     ) : null}
-                    <span className="absolute top-2.5 right-2.5 bg-stone-900 text-amber-300 text-xs font-extrabold px-2.5 py-1 rounded-full">
-                        {t("startingAt")} ₹{startingCharge}
+                    <span className="absolute top-2.5 right-2.5 bg-stone-900 text-amber-300 text-[11px] font-bold px-2.5 py-1 rounded-full">
+                        {t("priceByLocation")}
                     </span>
                 </div>
 

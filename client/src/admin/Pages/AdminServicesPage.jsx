@@ -59,10 +59,10 @@ export default function AdminServicesPage() {
             <div className="flex flex-wrap justify-between items-center gap-3">
                 <div>
                     <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900">
-                        Manage Services & ₹ Starting Charges
+                        Manage Services
                     </h1>
                     <p className="text-xs sm:text-sm text-stone-600">
-                        Edit ₹ visiting charges, descriptions, or pause/enable any service category.
+                        Add/edit service details, descriptions, or pause/enable any service category.
                     </p>
                 </div>
                 <button
@@ -106,8 +106,8 @@ export default function AdminServicesPage() {
                                             </div>
                                         )}
                                         <div className="text-right">
-                                            <span className="inline-block px-3 py-1 rounded-full bg-stone-900 text-amber-300 text-sm font-extrabold">
-                                                ₹{service.startingCharge ?? 149}
+                                            <span className="inline-block px-3 py-1 rounded-full bg-stone-900 text-amber-300 text-xs font-bold">
+                                                Quote by location
                                             </span>
                                             <span
                                                 className={`block text-[11px] font-bold mt-1 ${
@@ -142,7 +142,7 @@ export default function AdminServicesPage() {
                                         className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border-2 border-stone-900 text-xs font-bold hover:bg-stone-100"
                                     >
                                         <Edit size={14} />
-                                        Edit Price / Info
+                                        Edit Service Info
                                     </button>
                                     <button
                                         onClick={() => handleToggle(service)}
@@ -214,7 +214,6 @@ function ServiceModal({ service, onClose, onRefresh }) {
         serviceName: service?.serviceName || "",
         serviceNameHi: service?.serviceNameHi || "",
         description: service?.description || "",
-        startingCharge: service?.startingCharge ?? 149,
         order: service?.order ?? 0,
         isAvailable: service ? service.isAvailable !== false : true,
         serviceImage: null,
@@ -229,7 +228,6 @@ function ServiceModal({ service, onClose, onRefresh }) {
             payload.append("serviceName", formData.serviceName);
             payload.append("serviceNameHi", formData.serviceNameHi);
             payload.append("description", formData.description);
-            payload.append("startingCharge", String(formData.startingCharge));
             payload.append("order", String(formData.order));
             payload.append("isAvailable", String(formData.isAvailable));
             if (formData.serviceImage) {
@@ -282,35 +280,18 @@ function ServiceModal({ service, onClose, onRefresh }) {
                     className="w-full h-11 px-3 rounded-xl border border-stone-300 text-sm"
                 />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-                <div>
-                    <label className="block text-xs font-bold uppercase text-stone-600 mb-1">
-                        Starting Charge (₹) *
-                    </label>
-                    <input
-                        type="number"
-                        min="0"
-                        value={formData.startingCharge}
-                        onChange={(e) =>
-                            setFormData((p) => ({ ...p, startingCharge: e.target.value }))
-                        }
-                        className="w-full h-11 px-3 rounded-xl border border-stone-300 text-sm font-bold"
-                        required
-                    />
-                </div>
-                <div>
-                    <label className="block text-xs font-bold uppercase text-stone-600 mb-1">
-                        Display Order
-                    </label>
-                    <input
-                        type="number"
-                        value={formData.order}
-                        onChange={(e) =>
-                            setFormData((p) => ({ ...p, order: e.target.value }))
-                        }
-                        className="w-full h-11 px-3 rounded-xl border border-stone-300 text-sm"
-                    />
-                </div>
+            <div>
+                <label className="block text-xs font-bold uppercase text-stone-600 mb-1">
+                    Display Order
+                </label>
+                <input
+                    type="number"
+                    value={formData.order}
+                    onChange={(e) =>
+                        setFormData((p) => ({ ...p, order: e.target.value }))
+                    }
+                    className="w-full h-11 px-3 rounded-xl border border-stone-300 text-sm"
+                />
             </div>
             <div>
                 <label className="block text-xs font-bold uppercase text-stone-600 mb-1">

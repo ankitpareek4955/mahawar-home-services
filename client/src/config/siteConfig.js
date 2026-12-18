@@ -93,7 +93,6 @@ export const siteConfig = {
             serviceNameHi: "प्लंबर (नल व पाइप मरम्मत)",
             description: "Tap/Leakage Repair, Bathroom Fitting, Tank & Pipeline Work",
             descriptionHi: "नल लीकेज मरम्मत, बाथरूम फिटिंग, पानी की टंकी व पाइपलाइन कार्य",
-            startingCharge: 149,
             serviceImage: "assets/servicesSubCategories/plumber.svg",
         },
         {
@@ -101,7 +100,6 @@ export const siteConfig = {
             serviceNameHi: "इलेक्ट्रीशियन (बिजली का काम)",
             description: "Fan/Light Fitting, Wiring, Switchboard, Inverter & MCB Repair",
             descriptionHi: "पंखा/लाइट फिटिंग, वायरिंग, स्विचबोर्ड, इन्वर्टर व MCB मरम्मत",
-            startingCharge: 149,
             serviceImage: "assets/servicesSubCategories/electrician.svg",
         },
         {
@@ -109,7 +107,6 @@ export const siteConfig = {
             serviceNameHi: "कारपेंटर (बढ़ई का काम)",
             description: "Door/Lock Repair, Furniture Fitting, Modular Kitchen & Wardrobe Work",
             descriptionHi: "दरवाजा/ताला मरम्मत, फर्नीचर फिटिंग व अलमारी का काम",
-            startingCharge: 199,
             serviceImage: "assets/servicesSubCategories/carpenter.svg",
         },
         {
@@ -117,7 +114,6 @@ export const siteConfig = {
             serviceNameHi: "आरओ व वाटर प्यूरीफायर सर्विस",
             description: "RO Filter Change, Membrane Service, Leakage Fix & Installation",
             descriptionHi: "आरओ फिल्टर बदलाव, सर्विसिंग, लीकेज ठीक व इंस्टॉलेशन",
-            startingCharge: 249,
             serviceImage: "assets/servicesSubCategories/waterPurifier.svg",
         },
         {
@@ -125,7 +121,6 @@ export const siteConfig = {
             serviceNameHi: "पेंटिंग व वॉल टच-अप",
             description: "Room Painting, Wall Putty, Dampness Waterproofing & Touch-ups",
             descriptionHi: "कमरे की पेंटिंग, वॉल पुट्टी, सीलन रोधी व टच-अप कार्य",
-            startingCharge: 199,
             serviceImage: "assets/services/Painting.svg",
         },
     ],
@@ -226,7 +221,7 @@ export function buildBookingWhatsAppUrl(booking) {
         `*Date & Slot:* ${booking.preferredDate || "As soon as possible"} | ${booking.timeSlot || ""}`,
         `*Payment Mode:* ${paymentLabel}`,
         booking.paymentRef ? `*UTR / Ref ID:* ${booking.paymentRef}` : null,
-        booking.summary?.total ? `*Est. Charge:* ₹${booking.summary.total}` : null,
+        `*Charges:* To be confirmed based on location & work`,
         `*Map Location:* ${mapLink}`,
     ].filter(Boolean);
 

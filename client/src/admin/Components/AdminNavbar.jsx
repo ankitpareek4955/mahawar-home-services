@@ -26,7 +26,7 @@ export default function AdminNavbar() {
                 </Link>
                 <Link to="/admin/services" className={getButtonClass("/admin/services")}>
                     <PackageOpen size={16} />
-                    Services & Prices
+                    Services
                 </Link>
             </div>
             <Link

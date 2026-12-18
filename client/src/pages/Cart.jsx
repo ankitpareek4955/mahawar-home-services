@@ -4,13 +4,7 @@ import { ImageOff, MapPin, PackageOpen, CheckCircle2, Phone } from "lucide-react
 import { CartContext } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 import { cart } from "../assets";
-import {
-    BACKEND_BASE_URL,
-    createQuickBooking,
-    createRazorpayOrder,
-    getBookingConfig,
-    verifyRazorpayPayment,
-} from "../utils/api";
+import { BACKEND_BASE_URL, createQuickBooking } from "../utils/api";
 import siteConfig, {
     isValidIndianPhone,
     isValidKotaPincode,
@@ -25,21 +19,10 @@ import { useLanguage } from "../context/LanguageContext";
 export default function Cart() {
     const { user } = useAuth();
     const navigate = useNavigate();
-
-    const {
-        cartServices,
-        addToCart,
-        removeFromCart,
-        clearCart,
-        getCartSubTotal,
-        getCartTotal,
-    } = useContext(CartContext);
-
     const { t } = useLanguage();
-    const [razorpayConfig, setRazorpayConfig] = useState({
-        razorpayEnabled: false,
-        razorpayKeyId: null,
-    });
+
+    const { cartServices, addToCart, removeFromCart, clearCart } = useContext(CartContext);
+
     const [paymentMode, setPaymentMode] = useState("PAY_AFTER_SERVICE");
     const [paymentRef, setPaymentRef] = useState("");
     const [submitting, setSubmitting] = useState(false);
@@ -59,7 +42,6 @@ export default function Cart() {
     const [coordinates, setCoordinates] = useState(siteConfig.mapCenter);
 
     useEffect(() => {
-        getBookingConfig().then(setRazorpayConfig);
         try {
             const saved = JSON.parse(localStorage.getItem("mhs_selected_location") || "null");
             if (saved?.locality) {
@@ -179,16 +161,13 @@ export default function Cart() {
         }
 
         const cleanPhone = normalizeIndianPhone(form.customerPhone);
-        const total = parseFloat(getCartTotal());
-        const subtotal = parseFloat(getCartSubTotal());
-
         const itemsPayload = sortedCartServices.map((service) => ({
             serviceId: service._id,
             image: service.image || "",
             title: service.title,
             quantity: service.quantity,
-            price: Number(service.OurPrice),
-            total: Number(service.OurPrice) * service.quantity,
+            price: null,
+            total: null,
         }));
 
         const bookingPayload = {
@@ -212,76 +191,6 @@ export default function Cart() {
 
         try {
             setSubmitting(true);
-
-            if (
-                paymentMode === "RAZORPAY" &&
-                razorpayConfig.razorpayEnabled &&
-                window.Razorpay
-            ) {
-                const order = await createRazorpayOrder({
-                    amount: Math.round(total * 100),
-                    currency: "INR",
-                    receipt: `receipt_${Date.now()}`,
-                    bookingDetails: bookingPayload,
-                });
-
-                const options = {
-                    key: razorpayConfig.razorpayKeyId,
-                    amount: Math.round(total * 100),
-                    currency: "INR",
-                    name: siteConfig.brandName,
-                    description: `Kota Service Booking: ₹${total}`,
-                    order_id: order.id,
-                    handler: async (response) => {
-                        try {
-                            const verification = await verifyRazorpayPayment({
-                                razorpay_order_id: order.id,
-                                razorpay_payment_id: response.razorpay_payment_id,
-                                razorpay_signature: response.razorpay_signature,
-                                orderDetails: {
-                                    ...bookingPayload,
-                                    _id: user?._id,
-                                    items: itemsPayload,
-                                    summary: {
-                                        subtotal,
-                                        tax: 0,
-                                        total,
-                                        itemCount: sortedCartServices.length,
-                                    },
-                                    customerDetails: {
-                                        name: bookingPayload.customerName,
-                                        email: bookingPayload.customerEmail,
-                                        phone: cleanPhone,
-                                    },
-                                },
-                            });
-
-                            if (verification.success && verification.booking) {
-                                await clearCart();
-                                setConfirmedBooking(verification.booking);
-                            } else {
-                                setError("Payment verification failed. Please contact support.");
-                            }
-                        } catch (err) {
-                            setError(err.message || "Payment verification failed.");
-                        } finally {
-                            setSubmitting(false);
-                        }
-                    },
-                    prefill: {
-                        name: bookingPayload.customerName,
-                        email: bookingPayload.customerEmail,
-                        contact: cleanPhone,
-                    },
-                    theme: { color: "#ea580c" },
-                };
-
-                const razorpayInstance = new window.Razorpay(options);
-                razorpayInstance.open();
-                return;
-            }
-
-            // Default: Pay After Service
             const res = await createQuickBooking(bookingPayload);
             if (res?.booking) {
                 await clearCart();
@@ -337,8 +246,8 @@ export default function Cart() {
                                                 <p className="font-bold text-sm sm:text-base text-stone-900">
                                                     {service.title}
                                                 </p>
-                                                <p className="text-sm font-semibold text-orange-700">
-                                                    ₹{service.OurPrice}
+                                                <p className="text-xs font-semibold text-orange-700">
+                                                    {t("priceByLocation")}
                                                 </p>
                                             </div>
                                         </div>
@@ -363,20 +272,14 @@ export default function Cart() {
                                                     +
                                                 </button>
                                             </div>
-                                            <p className="font-bold text-sm min-w-[60px] text-right">
-                                                ₹{Number(service.OurPrice) * service.quantity}
-                                            </p>
                                         </div>
                                     </div>
                                 ))}
                         </div>
                     ))}
 
-                    <div className="bg-amber-50 border border-amber-300 rounded-xl p-4 flex items-center justify-between">
-                        <span className="font-bold text-stone-800">Estimated Total</span>
-                        <span className="text-xl font-extrabold text-stone-900">
-                            ₹{getCartTotal()}
-                        </span>
+                    <div className="bg-amber-50 border border-amber-300 rounded-xl p-4 text-sm font-bold text-stone-800">
+                        {t("quoteSummaryNote")}
                     </div>
                 </div>
 
@@ -504,13 +407,18 @@ export default function Cart() {
                                     : "border-stone-200"
                             }`}
                         >
-                            <span>Pay After Service (Cash / UPI on Visit)</span>
+                            <div>
+                                <span className="block">{t("payAfterService")}</span>
+                                <span className="text-xs text-stone-600 font-normal">
+                                    {t("payAfterServiceSub")}
+                                </span>
+                            </div>
                             <CheckCircle2
                                 size={18}
                                 className={
                                     paymentMode === "PAY_AFTER_SERVICE"
-                                        ? "text-emerald-600"
-                                        : "text-stone-300"
+                                        ? "text-emerald-600 shrink-0"
+                                        : "text-stone-300 shrink-0"
                                 }
                             />
                         </button>
@@ -527,7 +435,7 @@ export default function Cart() {
                             <div>
                                 <span className="block">{t("payViaUpiQr")}</span>
                                 <span className="text-xs text-stone-600 font-normal">
-                                    {t("payViaUpiQrSub").replace("{amount}", String(getCartTotal()))}
+                                    {t("payViaUpiQrSub")}
                                 </span>
                             </div>
                             <CheckCircle2
@@ -542,33 +450,10 @@ export default function Cart() {
 
                         {paymentMode === "UPI_QR" && (
                             <UpiQrPaymentCard
-                                amount={getCartTotal()}
                                 paymentRef={paymentRef}
                                 onPaymentRefChange={setPaymentRef}
                                 showUtrInput
                             />
-                        )}
-
-                        {razorpayConfig.razorpayEnabled && (
-                            <button
-                                type="button"
-                                onClick={() => setPaymentMode("RAZORPAY")}
-                                className={`w-full flex items-center justify-between p-3 rounded-xl border-2 text-left text-sm ${
-                                    paymentMode === "RAZORPAY"
-                                        ? "border-orange-600 bg-orange-50 font-bold"
-                                        : "border-stone-200"
-                                }`}
-                            >
-                                <span>Pay Online via Razorpay</span>
-                                <CheckCircle2
-                                    size={18}
-                                    className={
-                                        paymentMode === "RAZORPAY"
-                                            ? "text-orange-600"
-                                            : "text-stone-300"
-                                    }
-                                />
-                            </button>
                         )}
                     </div>
 
@@ -583,9 +468,7 @@ export default function Cart() {
                         disabled={submitting}
                         className="w-full h-12 rounded-xl bg-stone-900 hover:bg-orange-600 text-white font-bold text-base shadow transition disabled:opacity-60"
                     >
-                        {submitting
-                            ? "Confirming Booking..."
-                            : `Confirm Booking (₹${getCartTotal()})`}
+                        {submitting ? t("submitting") : t("confirmBooking")}
                     </button>
                 </form>
             </div>

@@ -4,10 +4,9 @@ import { useLanguage } from "../context/LanguageContext";
 
 /**
  * Reusable PhonePe / UPI QR card preserving QR aspect ratio and providing
- * one-tap Download QR + optional UTR/Reference ID input.
+ * one-tap Download QR + optional UTR/Reference ID input without fixed amounts.
  */
 export default function UpiQrPaymentCard({
-    amount = 149,
     paymentRef = "",
     onPaymentRefChange,
     showUtrInput = true,
@@ -31,8 +30,8 @@ export default function UpiQrPaymentCard({
                         </p>
                     </div>
                 </div>
-                <span className="px-3 py-1 rounded-full bg-stone-900 text-amber-300 text-xs sm:text-sm font-extrabold">
-                    ₹{amount}
+                <span className="px-3 py-1 rounded-full bg-stone-900 text-amber-300 text-xs font-bold">
+                    {t("priceByLocation")}
                 </span>
             </div>
 

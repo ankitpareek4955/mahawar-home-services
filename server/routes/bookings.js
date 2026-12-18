@@ -148,15 +148,21 @@ router.post("/", optionalAuthenticateUser, async (req, res) => {
         if (Array.isArray(items) && items.length > 0) {
             normalizedItems = items.map((item) => {
                 const qty = Math.max(1, parseInt(item.quantity, 10) || 1);
-                const price = Math.max(0, parseFloat(item.price || item.OurPrice || 0));
-                const lineTotal = price * qty;
-                totalAmount += lineTotal;
+                const rawPrice =
+                    item.price !== null && item.price !== undefined && item.price !== ""
+                        ? parseFloat(item.price)
+                        : null;
+                const lineTotal =
+                    rawPrice !== null && !Number.isNaN(rawPrice) ? rawPrice * qty : null;
+                if (lineTotal !== null) {
+                    totalAmount += lineTotal;
+                }
                 return {
                     serviceId: item.serviceId || item._id || undefined,
                     image: item.image || "",
                     title: item.title || serviceCategory || "Home Service",
                     quantity: qty,
-                    price,
+                    price: rawPrice,
                     total: lineTotal,
                 };
             });
@@ -164,16 +170,14 @@ router.post("/", optionalAuthenticateUser, async (req, res) => {
             const matchedService = await Service.findOne({
                 serviceName: new RegExp(`^${serviceCategory.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i"),
             });
-            const startingCharge = matchedService?.startingCharge ?? 149;
-            totalAmount = startingCharge;
             normalizedItems = [
                 {
                     serviceId: matchedService?._id,
                     image: matchedService?.serviceImage || "",
-                    title: `${serviceCategory} (Starting Visit Charge)`,
+                    title: serviceCategory,
                     quantity: 1,
-                    price: startingCharge,
-                    total: startingCharge,
+                    price: null,
+                    total: null,
                 },
             ];
         }

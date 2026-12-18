@@ -66,11 +66,6 @@ export default function ServicesSection({
                                               service.description ||
                                               fallbackMeta?.description
                                           }
-                                          startingCharge={
-                                              service.startingCharge ??
-                                              fallbackMeta?.startingCharge ??
-                                              149
-                                          }
                                           onBookClick={(name) => {
                                               if (onQuickBookService) {
                                                   onQuickBookService(name);

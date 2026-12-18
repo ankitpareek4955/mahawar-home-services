@@ -13,11 +13,13 @@ Mobile-first local home services booking platform exclusively for **Kota, Rajast
 
 ## Services Offered
 
-1. **Plumber** — Tap/Leakage Repair, Bathroom Fitting, Tank & Pipeline Work (Starts ₹149)
-2. **Electrician** — Fan/Light Fitting, Wiring, Switchboard, Inverter & MCB Repair (Starts ₹149)
-3. **Carpenter** — Door/Lock Repair, Furniture Fitting, Modular Work (Starts ₹199)
-4. **RO & Water Purifier Service** — RO Filter Replacement, Service & Installation (Starts ₹249)
-5. **Painting & Wall Touch-up** — Wall Touch-up, Putty, Room Painting & Dampness Repair (Starts ₹199)
+1. **Plumber** — Tap/Leakage Repair, Bathroom Fitting, Tank & Pipeline Work
+2. **Electrician** — Fan/Light Fitting, Wiring, Switchboard, Inverter & MCB Repair
+3. **Carpenter** — Door/Lock Repair, Furniture Fitting, Modular Work
+4. **RO & Water Purifier Service** — RO Filter Replacement, Service & Installation
+5. **Painting & Wall Touch-up** — Wall Touch-up, Putty, Room Painting & Dampness Repair
+
+*Pricing varies by location & work — confirmed on call or inspection before work starts.*
 
 ---
 
@@ -117,7 +119,7 @@ Open those files to update:
 2. Tap **Admin** to open `/admin`:
    - **Overview:** See Today's Bookings, Pending, Confirmed, and Completed counts at a glance.
    - **Bookings:** Filter by Status, Service, or Kota Locality. Tap **Call Customer**, **WhatsApp Customer**, or **Open Location in Maps**, and tap a status button (`Pending` → `Confirmed` → `Assigned` → `Completed`).
-   - **Services & Prices:** Edit ₹ starting charges or pause/enable any service category anytime.
+   - **Services:** Edit service details or pause/enable any service category anytime.
 
 ---
 

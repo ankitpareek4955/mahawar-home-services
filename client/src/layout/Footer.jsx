@@ -70,7 +70,7 @@ export default function Footer() {
                     <ul className="space-y-1.5 font-medium text-stone-700">
                         <li>
                             <a href="#services" className="hover:text-orange-600">
-                                Browse Services & Starting Charges
+                                Browse Kota Services
                             </a>
                         </li>
                         <li>

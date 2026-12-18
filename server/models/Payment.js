@@ -23,7 +23,7 @@ const paymentSchema = new mongoose.Schema({
     },
     amount: {
         type: Number,
-        required: true,
+        required: false,
         default: 0,
     },
     currency: {

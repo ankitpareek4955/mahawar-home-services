@@ -59,7 +59,7 @@ router.post("/", upload.single("serviceImage"), async (req, res) => {
             serviceName,
             serviceNameHi = "",
             description = "",
-            startingCharge = 149,
+            startingCharge = null,
             isAvailable = true,
             order,
         } = req.body;
@@ -72,7 +72,10 @@ router.post("/", upload.single("serviceImage"), async (req, res) => {
             serviceName,
             serviceNameHi,
             description,
-            startingCharge: Number(startingCharge) || 149,
+            startingCharge:
+                startingCharge !== null && startingCharge !== ""
+                    ? Number(startingCharge)
+                    : null,
             isAvailable: isAvailable === "false" ? false : Boolean(isAvailable),
             serviceImage,
             order: order !== undefined ? Number(order) : (await Service.countDocuments()) + 1,

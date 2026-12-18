@@ -238,12 +238,12 @@ export default function AdminBookings() {
                                                 {booking.landmark ? ` • Near ${booking.landmark}` : ""}
                                             </p>
                                             <p className="text-xs font-bold text-emerald-700 pt-1">
-                                                ₹{booking.summary?.total || 0} •{" "}
-                                                {booking.paymentMode === "RAZORPAY"
-                                                    ? "Paid Online (Razorpay)"
+                                                {booking.paymentMode === "RAZORPAY" &&
+                                                booking.summary?.total > 0
+                                                    ? `Paid Online (Razorpay) • ₹${booking.summary.total}`
                                                     : booking.paymentMode === "UPI_QR"
-                                                      ? "UPI / PhonePe QR (Verify Screenshot)"
-                                                      : "Pay After Service (Cash/UPI)"}
+                                                      ? "As per location / quote • UPI / PhonePe QR (Verify Screenshot)"
+                                                      : "As per location / quote • Pay After Service (Cash/UPI)"}
                                             </p>
                                             {booking.paymentRef && (
                                                 <p className="text-xs font-mono font-bold text-purple-800">

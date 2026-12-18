@@ -29,7 +29,7 @@ const ServiceSchema = new mongoose.Schema({
     },
     startingCharge: {
         type: Number,
-        default: 149,
+        default: null,
         min: 0,
     },
     isAvailable: {

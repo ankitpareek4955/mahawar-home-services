@@ -110,11 +110,11 @@ export default function Hero() {
                                     </p>
                                 </div>
                                 <div className="bg-stone-800 rounded-xl p-3">
-                                    <p className="text-xl sm:text-2xl font-extrabold text-amber-300">
-                                        ₹149
+                                    <p className="text-lg sm:text-xl font-extrabold text-amber-300">
+                                        Same-Day
                                     </p>
                                     <p className="text-[11px] text-stone-300 mt-0.5">
-                                        Visit Starts
+                                        Kota Visit
                                     </p>
                                 </div>
                             </div>

@@ -144,20 +144,24 @@ export default function Bookings() {
                                                     {item.title}
                                                 </h3>
                                                 <p className="text-xs text-stone-600">
-                                                    ₹{Number(item.price || 0)} × {item.quantity || 1}
+                                                    Qty: {item.quantity || 1} • As per location &amp; work
                                                 </p>
                                             </div>
                                         </div>
-                                        <p className="font-bold text-sm">
-                                            ₹{Number(item.total || item.price || 0)}
+                                        <p className="font-semibold text-xs text-stone-600">
+                                            {booking.paymentMode === "RAZORPAY" && item.total > 0
+                                                ? `Paid (₹${Number(item.total)})`
+                                                : "Quote by location"}
                                         </p>
                                     </div>
                                 ))}
                             </div>
 
                             <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-stone-200">
-                                <p className="font-extrabold text-base">
-                                    Total: ₹{Number(booking.summary?.total || 0)}
+                                <p className="font-bold text-sm text-stone-800">
+                                    {booking.paymentMode === "RAZORPAY" && booking.summary?.total > 0
+                                        ? `Paid Online: ₹${Number(booking.summary.total)}`
+                                        : "Charges: As per location & work"}
                                 </p>
                                 <div className="flex flex-wrap gap-2">
                                     <a

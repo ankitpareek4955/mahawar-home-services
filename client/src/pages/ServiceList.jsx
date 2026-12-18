@@ -8,7 +8,10 @@ import ServiceCart from "../components/ServiceCart";
 import { PackageOpen, Phone } from "lucide-react";
 import siteConfig from "../config/siteConfig";
 
+import { useLanguage } from "../context/LanguageContext";
+
 const ServiceList = () => {
+    const { t } = useLanguage();
     const { serviceName, subcategory, serviceType } = useParams();
     const { cartServices, addToCart, removeFromCart } = useContext(CartContext);
     const [services, setServices] = useState([]);
@@ -164,13 +167,8 @@ const ServiceList = () => {
                                                     <h4 className="font-bold text-stone-900">
                                                         {service.title}
                                                     </h4>
-                                                    <div className="flex items-center gap-2 font-bold text-orange-700">
-                                                        <span>₹{service.OurPrice}</span>
-                                                        {service.MRP && service.MRP !== service.OurPrice && (
-                                                            <strike className="text-xs text-stone-400 font-normal">
-                                                                ₹{service.MRP}
-                                                            </strike>
-                                                        )}
+                                                    <div className="text-xs font-semibold text-orange-700">
+                                                        {t("priceByLocation")}
                                                     </div>
                                                     {service.time && (
                                                         <p className="text-xs text-stone-500">{service.time}</p>
@@ -253,7 +251,7 @@ const ServiceList = () => {
                         </li>
                         <li className="flex gap-2 items-center">
                             <img src={tick} alt="" className="w-4" />
-                            Transparent Starting Charges
+                            Quote Confirmed Before Work Starts
                         </li>
                         <li className="flex gap-2 items-center">
                             <Phone size={15} className="text-orange-600" />

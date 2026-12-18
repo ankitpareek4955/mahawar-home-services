@@ -38,8 +38,8 @@ export default function ServiceCart() {
                                 </div> */}
                                 <div className="text-sm">
                                     <p>{service.title}</p>
-                                    <p className="text-zinc-600">
-                                        ₹{service.OurPrice}
+                                    <p className="text-xs text-zinc-600">
+                                        Quote by location
                                     </p>
                                 </div>
                             </div>
@@ -76,8 +76,7 @@ export default function ServiceCart() {
 
             <div className="bg-blue-400 flex items-center justify-between p-3 px-4 mt-4 border-t border-black text-nowrap text-sm uppercase">
                 <div className="flex gap-2">
-                    <p>Total:</p>
-                    <p>₹{getCartTotal()}</p>
+                    <p>Quote on Call / Visit</p>
                 </div>
                 <Link
                     to="/viewcart"
